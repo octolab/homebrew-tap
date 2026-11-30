@@ -5,13 +5,13 @@
 class Harness < Formula
   desc "Mark Claude Code and Codex sessions with a verdict and keep them as notes."
   homepage "https://harness.octolab.org/"
-  version "0.2.1"
+  version "0.2.2"
   license "MIT"
   depends_on :macos
 
   if Hardware::CPU.intel?
-    url "https://github.com/lifeosm/harness/releases/download/v0.2.1/harness_0.2.1_darwin-amd64.tar.gz"
-    sha256 "1f4507f0f6063e37261cef1aaec6474cd8bda62fc7abb3a0202171eefdfb6855"
+    url "https://github.com/lifeosm/harness/releases/download/v0.2.2/harness_0.2.2_darwin-amd64.tar.gz"
+    sha256 "753a5ce58d21aeca0aaa042dc91c375e6af70ff0e804f511038a781af23f6a0a"
 
     define_method(:install) do
       bin.install "harness"
@@ -19,8 +19,8 @@ class Harness < Formula
     end
   end
   if Hardware::CPU.arm?
-    url "https://github.com/lifeosm/harness/releases/download/v0.2.1/harness_0.2.1_darwin-arm64.tar.gz"
-    sha256 "d9738ba662b12211591317ebf7e755bc2b6c10e55b995ce8c52267e30b013c8f"
+    url "https://github.com/lifeosm/harness/releases/download/v0.2.2/harness_0.2.2_darwin-arm64.tar.gz"
+    sha256 "15ff5924c24265360f009c2af7f833465f2a7b771c072f01e76af43ca130bf1b"
 
     define_method(:install) do
       bin.install "harness"
