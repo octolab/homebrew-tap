@@ -61,7 +61,7 @@ with the first stable release of the project; the entry follows it.
    | `site` | yes | The project's site, `https://` with a trailing slash; the repository when there is no site that answers |
    | `status` | yes | `active`, `template`, `legacy` (an earlier project), `fork`, `archived` (an archived fork) |
    | `changelog` | no | The URL of a release note with `{version}` in place of the version without `v`, e.g. `https://pulse.octolab.org/changelog/v{version}/`; without it, the version links to the GitHub release |
-   | `local` | when the Formula has a `service` block | The address of the service, `http://<name>.localhost:<port>/`. The ports are in the `AGENTS.md` of octomation/pulse: 17840 indexit, 17841 maintainer, 17842 pulse |
+   | `local` | when the Formula has a `service` block | The address the Formula's service listens on, `http://<name>.localhost:<port>/` |
    | `open` | when the plain address shows no data | The command that opens the service instead of a link, e.g. `maintainer service open`: maintainer serves its data only at an address with a random label |
    | `upstream` | for a fork | `owner/name` of the original repository |
 

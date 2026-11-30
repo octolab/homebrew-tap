@@ -87,6 +87,7 @@ closedAt: null
 - [ ] octolab/cli#27 — cobra: support new features
 - [ ] octolab/pkg#76 — time: port code from maintainer and research jinzhu/now
 - [ ] octolab/cli#28 — cobra: version: extend information
+- [ ] [[TAP-8]] — catalog: split the gate of new packages from their descriptions
 
 ## To do
 
