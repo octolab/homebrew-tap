@@ -38,6 +38,7 @@ them. How to add a package to the catalog is in [AGENTS.md](AGENTS.md).
 | [pulse](https://pulse.octolab.org/) | Your morning, with a hand on the pulse. | `brew install --formula octolab/tap/pulse` |
 | [Sushi](https://sushi.octolab.org/) | The prompt deserves an editor. | `brew install --cask octolab/tap/sushi` |
 | [Tact Reminders](https://reminders.octolab.org/) | See every deadline coming. | `brew install --formula octolab/tap/reminders` |
+| [harness](https://harness.octolab.org/) | Agents that learn from your real work. | `brew install --formula octolab/tap/harness` |
 
 ### Still installable, no longer in active development.
 

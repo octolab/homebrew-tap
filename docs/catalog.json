@@ -80,6 +80,17 @@
       "local": "http://reminders.localhost:17843/"
     },
     {
+      "name": "harness",
+      "kind": "formula",
+      "group": "products",
+      "icon": "icons/harness.svg",
+      "title": "harness",
+      "tagline": "Agents that learn from your real work.",
+      "summary": "Start Claude Code or Codex through harness: when the agent exits, you mark the session success, failure or wip, and harness keeps it as a note on your machine.",
+      "site": "https://harness.octolab.org/",
+      "status": "active"
+    },
+    {
       "name": "service",
       "kind": "formula",
       "group": "more",
