@@ -7,26 +7,28 @@ is proven or moved into an issue.
 
 ## Watch
 
-### The first filling and the first publication
+### The first publication with brew-action
 
-- [ ] **After the first filling is committed** (`describe` of brew-action,
-  once, locally, with the links files of the other hubs): every package has
-  a record and `history/<name>/<tag of the record>.json`;
-  `node <brew-action>/scripts/catalog-check.mjs .` prints `OK`, and
-  `node docs/hub/build.mjs --out /tmp/tap` prints no warning `no history/…`.
+- [ ] **Before the first publication** (maintainer goes first): the owner
+  creates the organization variable `PUB_BREW`, shared with the tap, with
+  the name and `repository_id` of each project that publishes here (the
+  value of brew-action's `gate.example.json`); without it `publish` is
+  refused and prints the command.
 - [ ] **After the first publication of a project with brew-action v0.2.x**:
   its commit changes `catalog/<name>/index.json` and adds
   `history/<name>/<tag>.json` at once, the record carries `neighbors` for
   the hubs the project publishes to, and its page on brew.octolab.org shows
   those blocks and the version at the top of "Versions in the tap".
 
-### SHA pinning on GitHub
+### The links to the cards of install
 
-- [ ] **After the pinned workflows are on main**: turn on
-  `sha_pinning_required` (docs/README.md, "Turning it on") and run
-  `node .github/scripts/site.mjs doctor`: it prints "SHA pinning of actions
-  is required". Then the next build of docs is green: a `uses:` pinned by a
-  tag would fail it.
+- [ ] **After octolab/install deploys its new site**: the job "Checking
+  links" of `cd.docs` is green, that is
+  `https://install.octolab.org/catalog/{indexit,maintainer,pulse,reminders}/`
+  answer 200 (they are 404 until then and keep the job red). If install
+  moved its cards elsewhere, describe the packages again with its new links
+  file (docs/README.md, "Describe packages again"). Then merge the waiting
+  updates of Dependabot, red only because of this job.
 
 ## Checks by occasion
 

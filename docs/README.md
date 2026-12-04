@@ -169,55 +169,25 @@ card is a rule of brew-action (`https://brew.octolab.org/<name>/`, CONTRACT.md
 rule too, and the cards elsewhere follow with the next publication of each
 project.
 
-## Turning it on
+## Describe packages again
 
-The move from the hand-written catalog to the records, in this order:
+A derived record follows its repository only when `describe` of brew-action
+runs again, once, locally, on a checkout of the tap: after the repository
+changes its description, topics or site, or when the links files of the
+other hubs change. It rewrites the derived records (only the one named with
+`--name`) and the files of history of their current versions; a published
+record is never touched, its project publishes again instead.
 
-1. **brew-action is pinned by its release**: the `ref:` of its checkout in
-   `cd.docs.yml` is the commit of the tag, with the version in a comment
-   (`ref: <sha> # v0.2.1`).
-2. **The organization variable `PUB_BREW`** is created and shared with the
-   tap: `{ "<name in the tap>": <repository_id> }` for each project that
-   publishes with brew-action (its value for today is `gate.example.json` of
-   brew-action). An organization variable only: one of the repository would
-   shadow it.
-3. **The first filling, once, locally** (done in this change; repeat it if
-   the tap changes before the commit): `link --hub` of each of the four hub
-   actions on the working copy of its hub writes the links files, then
-   `describe` of brew-action on the working copy of the tap, with the links
-   files of install, skills and vanity, rewrites the derived records with
-   their `neighbors` and writes `history/` for the versions the tap already
-   had:
+```sh
+GITHUB_TOKEN=… node <brew-action>/bin/brew-action.mjs describe --hub . --name <name>
+# with the neighbours, from the links files `link --hub` of each hub action writes:
+GITHUB_TOKEN=… node <brew-action>/bin/brew-action.mjs describe --hub . \
+  --links install=<file> --links skills=<file> --links vanity=<file>
+```
 
-   ```sh
-   GITHUB_TOKEN=… node <brew-action>/bin/brew-action.mjs describe --hub . \
-     --links install=<file> --links skills=<file> --links vanity=<file>
-   ```
-
-   Check with `node <brew-action>/scripts/catalog-check.mjs .` and
-   `./Taskfile docs scenarios today`.
-4. **This change is committed and pushed** in one commit: the records, the
-   history, the workflow, the build. The push builds and deploys the site.
-5. **SHA pinning is turned on** once the pinned workflows are on `main`:
-   `gh api -X PUT repos/octolab/homebrew-tap/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true`
-   (`.github/settings.json` declares it).
-6. **Check**: `node .github/scripts/site.mjs doctor`.
-
-## What changed against the hand-written catalog
-
-- `docs/catalog.json`, the icons in `docs/public/icons/`, the catalog block
-  of `README.md` and `catalog.mjs readme` are gone: titles, slogans, sites,
-  statuses and icons come from the records.
-- The Nextra site (`app/`, `components/`, `content/`, `package.json` and its
-  lockfile, the npm updates of Dependabot) is replaced by `docs/hub/`.
-- `catalog.mjs check` checks the package files and that every record has one,
-  and the files of `history/`: each must match `#Version` of brew-action,
-  carry the `repository_id` of its record, and the file of the current
-  version must agree with the record. The records themselves are checked by
-  the command of brew-action.
-- The tap publishes no `/index.json`, runs no daily describe and sends no
-  event to the other hubs: the neighbours come with each record.
-- Every `uses:` of the workflows is pinned by a commit SHA with its version
-  in a comment, and Dependabot moves both.
-- The record of generation 1 of harness (`og.png`, the hub-kit form) is
-  replaced by the derived record brew-action writes for it.
+Use the brew-action of the `ref:` in `cd.docs.yml`. A run without `--links`
+drops the neighbours a record has: name the links files whenever the records
+have `neighbors`. Check with `node <brew-action>/scripts/catalog-check.mjs .`,
+`node .github/scripts/catalog.mjs check` and `./Taskfile docs scenarios
+today`, then commit the records and the history as an ordinary change, with
+the trailer `Publisher: octomation/brew-action@vX.Y.Z` that `describe` prints.
