@@ -87,7 +87,7 @@ project publishes.
 The Formula or the Cask arrives with the project's release. A project that
 wants its card to say what it says, at its own release, connects brew-action
 with its skill,
-[`skills/brew-action`](https://github.com/octomation/brew-action/tree/v0.2.1/skills/brew-action):
+[`skills/brew-action`](https://github.com/octomation/brew-action/tree/v0.2.2/skills/brew-action):
 the skill sets up `cd.hub.yml` of the project, its `AGENTS.md` block and the
 `check` in its CI, and names the one step of the owner of the tap, the
 project's name and `repository_id` in the organization variable `PUB_BREW`.
