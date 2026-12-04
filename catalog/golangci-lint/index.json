@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "publisher": "octomation/brew-action@v0.2.1",
   "repository_id": 360137792,
   "repository": "kamilsk/golangci-lint",
   "tag": "v1.57.1",
@@ -17,7 +17,7 @@
     "about": "The extended version with looppointer. Archived, see https://github.com/kamilsk/golangci-lint/issues/129.",
     "description": null,
     "emoji": "\ud83d\udd27",
-    "url": "https://golangci-lint.octolab.org/",
+    "url": null,
     "kind": "cli",
     "theme": "go-toolkit",
     "family": null,

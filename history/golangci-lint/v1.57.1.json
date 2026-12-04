@@ -9,6 +9,6 @@
     "release": "https://github.com/kamilsk/golangci-lint/releases/tag/v1.57.1"
   },
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "publisher": "octomation/brew-action@v0.2.1",
   "package": "formula"
 }

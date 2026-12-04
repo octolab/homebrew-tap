@@ -9,6 +9,6 @@
     "release": "https://github.com/kamilsk/go-tools/releases/tag/v0.20.0"
   },
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "publisher": "octomation/brew-action@v0.2.1",
   "package": "formula"
 }

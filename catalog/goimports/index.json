@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "publisher": "octomation/brew-action@v0.2.1",
   "repository_id": 163137903,
   "repository": "kamilsk/go-tools",
   "tag": "v0.20.0",
@@ -17,7 +17,7 @@
     "about": "The extended and simplified versions of goimports. Archived, see https://github.com/kamilsk/go-tools/issues/33.",
     "description": "This repository provides the golang.org/x/tools module, comprising various tools and packages mostly for static analysis of Go programs, some of which are listed below. Use the \"Go reference\" link above for more information about any package.",
     "emoji": "\ud83d\udd27",
-    "url": "https://goimports.octolab.org/",
+    "url": null,
     "kind": "cli",
     "theme": "go-toolkit",
     "family": null,
