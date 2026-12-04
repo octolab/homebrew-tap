@@ -9,11 +9,6 @@ is proven or moved into an issue.
 
 ### The first publication with brew-action
 
-- [ ] **Before the first publication** (maintainer goes first): the owner
-  creates the organization variable `PUB_BREW`, shared with the tap, with
-  the name and `repository_id` of each project that publishes here (the
-  value of brew-action's `gate.example.json`); without it `publish` is
-  refused and prints the command.
 - [ ] **After the first publication of a project with brew-action v0.2.x**:
   its commit changes `catalog/<name>/index.json` and adds
   `history/<name>/<tag>.json` at once, the record carries `neighbors` for
