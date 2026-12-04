@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: octomation/brew-action
-          ref: fd0f66f4aa3cefdc9d848dc5bf0db2be336e9abe # v0.2.2
+          ref: 9c5fafacda305be013d821426d9347547484df3f # v0.2.3
           path: .brew-action
           persist-credentials: false
       - name: Set up Node.js environment

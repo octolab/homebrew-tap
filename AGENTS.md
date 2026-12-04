@@ -11,21 +11,25 @@ in [docs/README.md](docs/README.md).
 | Path | Written by | Notes |
 | --- | --- | --- |
 | `Formula/*.rb`, `Casks/*.rb` | the release workflow of each project | GoReleaser or the project's own script, with a token of the GitHub App "OctoLab Releaser". Never edit them by hand: the next release overwrites them |
-| `catalog/<name>/index.json`, `thumb.png`, `icon.svg` | [brew-action](https://github.com/octomation/brew-action) | `publish` with each release of a project that uses it, its neighbours in the field `neighbors`; `describe` once, locally, when the tap was filled first. Never edit them by hand: the next publication rewrites them |
-| `history/<name>/<tag>.json` | brew-action | One file per version of a package: `publish` writes the file of its version in the same commit as the record; the first filling wrote the versions the tap already had. Never edit them by hand |
+| `catalog/<name>/index.json`, `thumb.png`, `icon.svg` | [brew-action](https://github.com/octomation/brew-action) | The card, `schema: 1`: `publish` with each release of a project that uses it, its neighbours in the field `neighbors`, the facts of its package file and its `link` with every command; `describe` once, locally, when the tap was filled first; `rewrite`, locally, when a release of brew-action changes the card. Never edit them by hand: the next publication rewrites them |
+| `history/<name>/<tag>.json` | brew-action | One file per version of a package: `publish` writes the file of its version in the same commit as the record, with `install`, the card's command while the tap holds that version, `null` for every other; the first filling wrote the versions the tap already had. Never edit them by hand |
 | `cask_renames.json` | by hand | Homebrew's record of renamed Casks, such as `susi` → `sushi` |
 | `docs/hub/` | by hand | The build of the site: `model.mjs` reads the records with their neighbours, the files of history and the package files; `render.mjs` writes the pages; `build.mjs` runs it |
-| `docs/catalog.mjs` | by hand | The parser of the package files: version, platforms, binaries, app, service block, the sign of revocation |
+| `docs/catalog.mjs` | by hand | The parser of the package files: the version, the service block, the sign of revocation, and the facts of a package that has no card yet |
 | `docs/public/`, `docs/scripts/og.html` | by hand | The icon of the site and its social preview |
 | `.github/scripts/` | by hand | `catalog.mjs` checks the package files and lists the packages; `site.mjs` checks Pages, the deployed site and the workflows |
 
 The values a card shows come from the record of the package (its title,
-slogan, description, site, theme, status, icon, release, and the neighbours:
-install script, Go module, skills, release note) and from its package file
-(the version, the platforms, the binaries, the service); the page of a package
-lists its versions from `history/`. The site never derives a value of a
-record, never calls the GitHub API and reads no other hub; when a field is
-`null` it shows what the package file says instead. A release that rewrites a
+slogan, description, site, theme, status, icon, release, the neighbours:
+install script, Go module, skills, release note; the facts brew-action read
+from the package file: the platforms, the binaries, the apps, the version
+command, the lowest macOS; and every command, from its `link`) and from its
+package file (the version, the service); the page of a package lists its
+versions from `history/`. The site never derives a value of a record and
+writes no command of a package, never calls the GitHub API and reads no
+other hub; the one command it writes itself is the tap's own, `brew tap
+octolab/tap`, and the plain `brew update` and `brew upgrade` of its notes; when a
+field is `null` it shows what the package file says instead. A release that rewrites a
 Formula or a Cask, or publishes a record, pushes to `main`, which runs
 [cd.docs](.github/workflows/cd.docs.yml) and rebuilds the site. Nothing here
 changes by hand for a new version or a new package, except the social
@@ -33,9 +37,11 @@ preview of a new product (below).
 
 ## Add a package
 
-Nothing to do. The Formula or the Cask arrives with the first stable release
-of the project, and the build shows it under "Just published" by what its
-package file says, until the project publishes its record with brew-action.
+The Formula or the Cask arrives with the first stable release of the
+project, and its card with it when the project publishes with brew-action.
+A package file without a card stops the check of brew-action: the project
+publishes its card, or an owner runs `describe` of brew-action, which writes
+a derived one, and commits it.
 
 A project that wants its card to say what it says at its own release
 connects brew-action with its skill (see
@@ -44,7 +50,8 @@ organization adds the project to the variable `PUB_BREW`. That is the
 project's work and the owner's, not a change here.
 
 `node .github/scripts/catalog.mjs check` stops the build on a file of
-`history/` that does not match its record or `#Version` of brew-action, and on a package file
+`history/` that does not match its record or `#Version` of brew-action
+(`install` included), and on a package file
 that does not download from GitHub releases, which brew-action cannot follow
 to a repository; extend `repository()` in `docs/catalog.mjs` first, with a test
 in `.github/scripts/catalog.test.mjs`. A Cask that needs a macOS release

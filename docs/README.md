@@ -18,15 +18,17 @@ The site is a static build without dependencies: Node 22 or later.
 | --- | --- | --- |
 | Title, slogan, description, emoji, kind, theme, family, status, site, license, fork, archive, thumbnail, icon, release, what is new | the record `catalog/<name>/index.json` and its `thumb.png`, `icon.svg` | [brew-action](https://github.com/octomation/brew-action): `publish` with each release of a project that uses it; `describe` once, locally, when the tap is filled first |
 | Install script, `go install` commands, skills of the same project, the release note and its slogan | the field `neighbors` of the record | `publish`, from the links the project's other hub actions gave in the same run; `describe`, from the links files of the other hubs, once |
+| Platforms, binaries, app, the version command, the lowest macOS, and every command: install, upgrade, remove, and start and stop of a service | the card `catalog/<name>/index.json`: its facts, which brew-action reads from the package file, and its `link` | brew-action, by the rule of addresses it owns; the site shows each command as it is and writes none |
 | The versions of a package, the day each came to the tap | `history/<name>/<tag>.json`, one file per version | `publish` of that version; `describe` once, from the past of the tap |
-| Version, platforms, binaries, app, service block, test command, revocation | `Formula/<name>.rb`, `Casks/<name>.rb` | the release of each project; `revoke` of brew-action |
+| Version, service block, revocation | `Formula/<name>.rb`, `Casks/<name>.rb` | the release of each project; `revoke` of brew-action |
 | Texts of the page (themes, sections), its look, `public/icon.svg`, `public/og.png` | `hub/render.mjs`, `hub/style.css`, `public/`, `scripts/og.html` | by hand |
 
 The site never derives a value of a record, never calls the GitHub API,
 reads no other hub and no history of git. When a field is `null` it shows
 what it already has instead (the name of the package file, its `desc`, the
-first letter). A package without a record waits under "Just published" for
-its project's next publication.
+first letter). A package without a card shows the facts of its package
+file and no command; the check of brew-action refuses such a tap, so it
+does not reach the site.
 
 ### The neighbours the tap shows
 
@@ -87,7 +89,7 @@ project publishes.
 The Formula or the Cask arrives with the project's release. A project that
 wants its card to say what it says, at its own release, connects brew-action
 with its skill,
-[`skills/brew-action`](https://github.com/octomation/brew-action/tree/v0.2.2/skills/brew-action):
+[`skills/brew-action`](https://github.com/octomation/brew-action/tree/v0.2.3/skills/brew-action):
 the skill sets up `cd.hub.yml` of the project, its `AGENTS.md` block and the
 `check` in its CI, and names the one step of the owner of the tap, the
 project's name and `repository_id` in the organization variable `PUB_BREW`.

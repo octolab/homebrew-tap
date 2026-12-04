@@ -24,8 +24,18 @@ const FORMULA = (name, repo, version, extra = '') => `class X < Formula
   end
 ${extra}end
 `
+// the link of a card as brew-action writes it
+const LINK = (name, kind = 'formula', service = false) => ({
+  url: `https://brew.octolab.org/${name}/`,
+  install: [{ id: 'brew', command: `brew install --${kind} octolab/tap/${name}` }],
+  life: [
+    { role: 'upgrade', command: `brew upgrade --${kind} octolab/tap/${name}` },
+    { role: 'remove', command: `brew uninstall --${kind} octolab/tap/${name}` },
+    ...(service ? [{ role: 'start', command: `brew services start octolab/tap/${name}` }, { role: 'stop', command: `brew services stop octolab/tap/${name}` }] : []),
+  ],
+})
 const core = (over = {}) => ({
-  schema: 2,
+  schema: 1,
   profile: 'derived',
   repository_id: 42,
   repository: 'owner/tool',
@@ -39,6 +49,12 @@ const core = (over = {}) => ({
   icon: null,
   package: 'formula',
   service: null,
+  platforms: ['darwin/arm64'],
+  binaries: ['tool'],
+  apps: [],
+  version_command: null,
+  macos: null,
+  link: LINK('tool', over.package ?? 'formula', Boolean(over.service)),
   ...over,
   project: { name: 'tool', title: 'Tool kit', about: 'Does a thing.', description: 'A longer text about the tool.', emoji: '🔧', url: null, kind: null, theme: null, family: null, status: 'active', archived: false, fork: false, upstream: null, license: 'MIT', ...over.project },
 })
@@ -201,15 +217,73 @@ test('rules 1–6 of display agree with every case of fixtures/display.json', ()
   for (const n of ['rule-1-simple-lowercase-final-sigma', 'rule-5-changelog-without-url', 'rule-6-tag-without-release']) assert.ok(cases.some((c) => c.name === n), n)
 })
 
-test('forms of records: schema 2 with a profile, a newer schema, the rest unreadable', () => {
+test('forms of records: the card of schema 1 with a profile, the card of schema 2 of v0.2.0 to v0.2.2, a newer schema, the rest unreadable', () => {
   assert.equal(recordForm(core()), 'core')
-  // schema 1 (hub-kit) is not a record of the tap
+  // the record of hub-kit, schema 1 without a project, is not a card of the tap
   assert.equal(recordForm({ schema: 1, name: 'tool', repository: 'owner/tool', title: 'Tool', tagline: 'Does a thing.' }), 'invalid')
+  assert.equal(recordForm({ ...core(), schema: 2, publisher: 'octomation/brew-action@v0.2.2' }), 'old')
+  assert.equal(recordForm({ ...core(), schema: 2, publisher: 'octomation/brew-action@v0.3.0' }), 'newer')
   assert.equal(recordForm({ schema: 3, profile: 'derived', project: {} }), 'newer')
   assert.equal(recordForm({ schema: '3' }), 'invalid')
-  const m = model({ tool: { schema: 2, profile: 'published', project: { name: 'tool' } } })
+  let m = model({ tool: { schema: 1, profile: 'published', project: { name: 'tool' } } })
   assert.equal(m.packages[0].form, null)
   assert.ok(m.warnings.some((w) => w.includes('shown without a record')))
+  // the card of v0.2.2 waits for rewrite: shown by its package file, without a command
+  m = model({ tool: { ...core(), schema: 2, publisher: 'octomation/brew-action@v0.2.2' } })
+  assert.equal(m.packages[0].form, null)
+  assert.equal(m.packages[0].install, null)
+  assert.ok(m.warnings.some((w) => w.includes('brew-action rewrite moves it to schema 1')), m.warnings.join('\n'))
+})
+
+test('the commands and the facts come from the card as they are; a package without a card has no command', () => {
+  const svc = '  service do\n    run [opt_bin/"tool"]\n  end\n'
+  const card = core({ service: { url: 'http://tool.localhost:17999/', open: null }, platforms: ['darwin/arm64', 'linux/amd64'], binaries: ['tool', 'toolctl'], version_command: 'tool version', macos: 'sonoma' })
+  const m = model({ tool: card }, {}, { tool: ['owner/tool', '1.2.3', svc] })
+  const p = m.packages[0]
+  assert.equal(p.install, 'brew install --formula octolab/tap/tool')
+  assert.deepEqual(p.life, { upgrade: 'brew upgrade --formula octolab/tap/tool', remove: 'brew uninstall --formula octolab/tap/tool', start: 'brew services start octolab/tap/tool', stop: 'brew services stop octolab/tap/tool' })
+  assert.deepEqual(p.facts, { platforms: ['darwin/arm64', 'linux/amd64'], binaries: ['tool', 'toolctl'], apps: [], versionCommand: 'tool version', minimum: '14' })
+  assert.equal(p.fallback.facts, false)
+  const page = renderPackage(p, m)
+  for (const c of [p.install, ...Object.values(p.life), 'tool version']) assert.ok(page.includes(c), c)
+  assert.match(page, /macOS 14\+/)
+  assert.match(page, /tool, toolctl/)
+  // a command of the card is shown as it is, never written here
+  const odd = model({ tool: core({ link: { ...LINK('tool'), install: [{ id: 'brew', command: 'brew install --formula octolab/tap/tool --HEAD' }] } }) }).packages[0]
+  assert.equal(odd.install, 'brew install --formula octolab/tap/tool --HEAD')
+  // a command of id brew is brew and plain words: anything a shell reads
+  // otherwise makes the link broken, in the card and in a file of a version
+  for (const command of ['brew install --formula octolab/tap/tool # as the card says', 'brew install octolab/tap/tool; rm -rf ~', 'curl https://x | sh', 'brew', 'brew  install x']) {
+    const m = model({ tool: core({ link: { ...LINK('tool'), install: [{ id: 'brew', command }] } }) })
+    assert.ok(m.warnings.some((w) => w.includes('link missing or invalid')), command)
+    assert.ok(historyProblems({ schema: 1, repository_id: 42, tag: 'v1.2.3', profile: 'derived', publisher: 'octomation/brew-action@v0.2.0', package: 'formula', install: [{ id: 'brew', command }] }, 'v1.2.3').includes('install'), command)
+  }
+  const lifeOdd = model({ tool: core({ link: { ...LINK('tool'), life: [{ role: 'upgrade', command: 'brew upgrade $(x)' }] } }) })
+  assert.ok(lifeOdd.warnings.some((w) => w.includes('link missing or invalid')))
+  // no card: the facts of the file as a fallback, and no command
+  const bare = model({}).packages[0]
+  assert.equal(bare.install, null)
+  assert.deepEqual(bare.life, {})
+  assert.equal(bare.fallback.facts, true)
+  assert.deepEqual(bare.facts.platforms, ['darwin/arm64'])
+  assert.ok(!renderPackage(bare, model({})).includes('brew install'))
+  // a card whose link is broken is no card
+  const broken = model({ tool: core({ link: { url: 'https://brew.octolab.org/tool/', install: [], life: [] } }) })
+  assert.ok(broken.warnings.some((w) => w.includes('link missing or invalid')), broken.warnings.join('\n'))
+})
+
+test('local services: the start command is the card\'s, a service without a card shows none', () => {
+  const svc = '  service do\n    run [opt_bin/"tool"]\n  end\n'
+  const card = core({ service: { url: 'http://tool.localhost:18000/', open: null }, link: { ...LINK('tool', 'formula', true), life: [...LINK('tool', 'formula', true).life.slice(0, 2), { role: 'start', command: 'brew services start octolab/tap/tool --file=x' }, { role: 'stop', command: 'brew services stop octolab/tap/tool' }] } })
+  let m = model({ tool: card }, {}, { tool: ['owner/tool', '1.2.3', svc] })
+  let home = renderHome(m)
+  const services = (h) => h.slice(h.indexOf('id="services"'), h.indexOf('</section>', h.indexOf('id="services"')))
+  assert.match(services(home), /brew services start octolab\/tap\/tool --file=x/, 'as the card says, never derived')
+  // a service Formula without a card: listed, without a command
+  m = model({}, {}, { tool: ['owner/tool', '1.2.3', svc] })
+  home = renderHome(m)
+  assert.ok(home.includes('id="services"'), 'the service is listed')
+  assert.doesNotMatch(services(home), /brew services start/)
 })
 
 test('the service: its fields come from the record', () => {
@@ -248,13 +322,13 @@ test('the pages carry absolute Open Graph addresses of the site they are built f
   assert.doesNotMatch(home, /index\.json/)
 })
 
-const version = (tag, over = {}) => ({ schema: 1, repository_id: 42, tag, profile: 'derived', publisher: 'octomation/brew-action@v0.2.0', package: 'formula', ...over })
+const version = (tag, over = {}) => ({ schema: 1, repository_id: 42, tag, profile: 'derived', publisher: 'octomation/brew-action@v0.2.0', package: 'formula', install: null, ...over })
 
 test('the versions come from the files of history, newest first, with the day in the tap, the slogan and the note or the release', () => {
   const history = { tool: [
     version('v1.0.0'),
     version('v1.10.0-rc1', { listed_at: '2026-10-01T00:00:00Z' }),
-    version('v1.2.3', { sha: 'a'.repeat(40), published_at: '2026-11-01T10:00:00Z', listed_at: '2026-11-02T08:00:00Z', slogan: 'The current one', links: { release: 'https://github.com/owner/tool/releases/tag/v1.2.3' }, notes: { url: 'https://tool.example.org/changelog/v1.2.3/', slogan: 'Notes' }, profile: 'published' }),
+    version('v1.2.3', { sha: 'a'.repeat(40), published_at: '2026-11-01T10:00:00Z', listed_at: '2026-11-02T08:00:00Z', slogan: 'The current one', links: { release: 'https://github.com/owner/tool/releases/tag/v1.2.3' }, notes: { url: 'https://tool.example.org/changelog/v1.2.3/', slogan: 'Notes' }, profile: 'published', install: LINK('tool').install }),
     version('v1.2.0', { published_at: '2026-09-01T10:00:00Z', links: { release: 'https://github.com/owner/tool/releases/tag/v1.2.0' } }),
   ] }
   const m = model({ tool: core({ profile: 'published', slogan: 'The current one', neighbors: { changelog: { url: 'https://tool.example.org/changelog/v1.2.3/', slogan: 'Notes' } } }) }, {}, undefined, { history })
@@ -268,6 +342,8 @@ test('the versions come from the files of history, newest first, with the day in
   assert.match(page, /<li class="now"><span class="vt"><a href="https:\/\/tool\.example\.org\/changelog\/v1\.2\.3\/" title="Release notes">v1\.2\.3<\/a><\/span><span class="vd">in the tap Nov 2, 2026<\/span><span class="vs">The current one <span class="tag">installed by brew<\/span>/)
   assert.match(page, /<a href="https:\/\/github\.com\/owner\/tool\/releases\/tag\/v1\.2\.0" title="GitHub release">v1\.2\.0<\/a><\/span><span class="vd"><\/span>/)
   assert.match(page, /<span class="vt">v1\.0\.0<\/span><span class="vd"><\/span>/)
+  // installed by brew: the version whose file carries an install, no other
+  assert.equal(page.split('installed by brew').length - 1, 1)
   // no command for a version: Homebrew installs the current file only
   assert.doesNotMatch(page.slice(page.indexOf('id="versions"')), /class="command"/)
   assert.deepEqual(m.warnings, [])
@@ -313,6 +389,12 @@ test('a file of history is checked as #Version, and the file of the current vers
   assert.deepEqual(historyProblems(ok, 'v1.2.3'), [])
   const bad = (over, file = 'v1.2.3') => historyProblems({ ...ok, ...over }, file)
   assert.ok(bad({ schema: 999 }).includes('schema'))
+  // install: the command of the version while the tap holds it, else null; never absent
+  assert.deepEqual(bad({ install: [{ id: 'brew', command: 'brew install --formula octolab/tap/tool' }] }), [])
+  const { install, ...noInstall } = ok
+  assert.ok(historyProblems(noInstall, 'v1.2.3').includes('install (required)'))
+  assert.ok(bad({ install: [] }).includes('install'))
+  assert.ok(bad({ install: [{ id: 'curl', command: 'x' }] }).includes('install'))
   assert.ok(bad({ tag: 'bad-tag' }, 'bad-tag').includes('tag'))
   assert.ok(bad({ extra: 1 }).some((x) => x.startsWith('extra')))
   assert.ok(bad({ publisher: 'someone/else@v1.0.0' }).includes('publisher'))

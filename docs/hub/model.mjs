@@ -11,17 +11,21 @@
 // publisher passed when it published. No index of another hub, no
 // index of the chronology, no tag and no history of git is read here.
 //
-// The values of the core of a record are shown as they are and never derived
-// here: this file does not call the API of GitHub and reads a package
-// file only for the facts of the channel (version, platforms, binaries, the
-// fact of a service, the sign of revocation). A fallback display for a null
-// value is allowed and is marked `fallback` in the view.
+// The values of a card are shown as they are and never derived here: the
+// core, the facts of its package file (platforms, binaries, apps, the
+// version command, the lowest macOS) and every command of its `link`, which
+// brew-action writes by its rule of addresses. This file does not call the
+// API of GitHub and reads a package file only for what a card does not carry:
+// the version the tap installs, the fact of a service, the sign of
+// revocation, and the facts of a package that has no card yet. A fallback
+// display for a null value is allowed and is marked `fallback` in the view;
+// a package without a card has no command.
 //
 // Zero dependencies: Node only.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { scanTap, TAP } from '../catalog.mjs'
+import { macosName, scanTap } from '../catalog.mjs'
 
 export const SITE = 'https://brew.octolab.org/'
 
@@ -136,16 +140,33 @@ export function acceptNeighbors(raw, where = 'neighbors') {
 
 // --- records ---------------------------------------------------------------
 
-// The form of a record: the record of the contract (any profile), a record
-// of a newer schema, or a file the catalog cannot read.
+// The form of a record: the card of the contract, schema 1 (any profile);
+// the card of schema 2 that brew-action v0.2.0 to v0.2.2 wrote, which the
+// check of the tap refuses and `brew-action rewrite` moves; a record of a
+// newer schema; or a file the catalog cannot read.
+const OLD_PUBLISHER = /^octomation\/brew-action@v0\.2\.[0-2]$/
 export function recordForm(r) {
   if (!isObj(r)) return 'invalid'
-  if (r.schema === 2 && (r.profile === 'published' || r.profile === 'derived') && isObj(r.project)) return 'core'
+  if (r.schema === 1 && (r.profile === 'published' || r.profile === 'derived') && isObj(r.project)) return 'core'
+  if (r.schema === 2 && is(OLD_PUBLISHER)(r.publisher)) return 'old'
   // a schema the pinned package does not know yet (CONTRACT.md §7, #Newer):
   // skipped, as catalog-check and describe skip it
-  if (Number.isInteger(r.schema) && r.schema > 2) return 'newer'
+  if (Number.isInteger(r.schema) && r.schema > 1) return 'newer'
   return 'invalid'
 }
+
+// The link of a card: its page and its commands, as brew-action writes them
+// (CONTRACT.md §2). Each command is a line the page shows as it is.
+// A command of id brew is brew and plain words, nothing a shell reads
+// otherwise; the commands of the life are brew commands too.
+const ROLES = ['upgrade', 'remove', 'start', 'stop']
+const BREW = is(/^brew( [A-Za-z0-9._\/@=:+-]+)+$/)
+const isBrewInstall = (x) => Array.isArray(x) && x.length === 1 && isObj(x[0]) && x[0].id === 'brew' && LINE(x[0].command) && BREW(x[0].command)
+const isLink = (l) => isObj(l) && isURL(l.url)
+  && isBrewInstall(l.install)
+  && Array.isArray(l.life) && l.life.every((c) => isObj(c) && ROLES.includes(c.role) && LINE(c.command) && BREW(c.command))
+const isList = (xs, each) => Array.isArray(xs) && xs.every(each)
+const PLATFORM = is(/^[a-z0-9]+\/[a-z0-9]+$/)
 
 // The minimal shape a record of the contract must have for the catalog to
 // read it. The full check is the command of brew-action, catalog-check; this one
@@ -160,6 +181,12 @@ export function recordProblems(r) {
   if (r.project?.url != null && !isURL(r.project.url)) out.push('project.url')
   if (r.links?.release != null && !isURL(r.links.release)) out.push('links.release')
   if ('service' in r && !(r.service === null || (isObj(r.service) && (r.service.url === null || SERVICE_URL.test(r.service.url ?? '')) && (r.service.open === null || typeof r.service.open === 'string')))) out.push('service')
+  if (!isLink(r.link)) out.push('link')
+  if (!(isList(r.platforms, PLATFORM) && r.platforms.length)) out.push('platforms')
+  if (!isList(r.binaries, LINE)) out.push('binaries')
+  if (!isList(r.apps, LINE)) out.push('apps')
+  if (!(r.version_command === null || LINE(r.version_command))) out.push('version_command')
+  if (!(r.macos === null || is(/^[a-z]+(_[a-z]+)*$/)(r.macos))) out.push('macos')
   return out
 }
 
@@ -180,6 +207,7 @@ export function loadRecords(root, warn) {
     try { r = readJSON(path) } catch (e) { warn(`catalog/${name}/index.json: not JSON (${e.message}); shown without a record`); continue }
     const form = recordForm(r)
     if (form === 'invalid') { warn(`catalog/${name}/index.json: unknown form of a record; shown without a record`); continue }
+    if (form === 'old') { warn(`catalog/${name}/index.json: a card of schema 2, which brew-action v0.2.0 to v0.2.2 wrote; shown without a record until brew-action rewrite moves it to schema 1`); continue }
     if (form === 'newer') { warn(`catalog/${name}/index.json: schema ${r.schema} is newer than the pinned brew-action; shown by its package file until the pin moves`); continue }
     if (form === 'core') {
       const problems = recordProblems(r)
@@ -206,7 +234,7 @@ const VTAG = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+
 const PUBLISHER = /^octomation\/brew-action@v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
 // #Slogan: a line of at most 48 runes that does not end in one period
 const VSLOGAN = (x) => SLOGAN(x) && !/(^|[^.])\.$/.test(x)
-const VERSION_KEYS = ['schema', 'repository_id', 'tag', 'sha', 'published_at', 'listed_at', 'slogan', 'links', 'notes', 'profile', 'publisher', 'package']
+const VERSION_KEYS = ['schema', 'repository_id', 'tag', 'sha', 'published_at', 'listed_at', 'slogan', 'links', 'notes', 'profile', 'publisher', 'package', 'install']
 export function historyProblems(h, tag) {
   const out = []
   if (!isObj(h)) return ['not an object']
@@ -224,6 +252,9 @@ export function historyProblems(h, tag) {
   if (!['published', 'derived'].includes(h.profile)) out.push('profile')
   if (!is(PUBLISHER)(h.publisher)) out.push('publisher')
   if (!['formula', 'cask'].includes(h.package)) out.push('package')
+  // the command that installs the version while the tap holds it, else null
+  if (!('install' in h)) out.push('install (required)')
+  else if (!(h.install === null || isBrewInstall(h.install))) out.push('install')
   if (h.profile === 'published') {
     if (!is(STABLE)(h.tag)) out.push('tag (a published version is a stable vX.Y.Z)')
     for (const k of ['sha', 'published_at', 'slogan', 'links']) if (!(k in h)) out.push(`${k} (required when published)`)
@@ -286,6 +317,16 @@ export function loadHistory(root, warn, fail = warn) {
 
 // --- the view of a package -------------------------------------------------
 
+// The platforms of a package without a card, in the form of the card's
+// (Go os/arch), from what its file says: the fallback of the page only.
+const GO_OS = { macOS: 'darwin', Linux: 'linux' }
+const GO_ARCH = { arm64: 'arm64', x86_64: 'amd64' }
+function platformsOf(f) {
+  const os = (f.os?.length ? f.os : ['macOS']).map((o) => GO_OS[o]).filter(Boolean)
+  const arch = (f.arch?.length ? f.arch : ['arm64', 'x86_64']).map((a) => GO_ARCH[a]).filter(Boolean)
+  return os.flatMap((o) => arch.map((a) => `${o}/${a}`)).sort()
+}
+
 const day = (t) => (t ? t.slice(0, 10) : null)
 const stageOf = (v) => (/-/.test(v ?? '') ? 'prerelease' : /^0\./.test(v ?? '') ? '0.x' : '≥1.0')
 // the statuses the catalog knows how to place; any other value is shown as it is
@@ -343,6 +384,13 @@ export function buildModel({ tap, records: recordsRoot = tap, now = new Date().t
     if (core && 'service' in ch && Boolean(ch.service) !== Boolean(f.service)) warn(`${f.name}: the record and the ${f.kind} disagree on the service block`)
     const hasService = core && 'service' in ch ? Boolean(ch.service) : Boolean(f.service)
     const service = hasService ? { url: ch.service?.url ?? null, open: ch.service?.open ?? null } : null
+    // the commands: the card's own, as they are; a package without a card has none
+    const life = Object.fromEntries((core?.link?.life ?? []).map((c) => [c.role, c.command]))
+    // the facts: the card's, read by brew-action from the package file; the
+    // file's own only for a package without a card (fallback.facts)
+    const facts = core
+      ? { platforms: core.platforms, binaries: core.binaries, apps: core.apps, versionCommand: core.version_command, minimum: macosName(core.macos) }
+      : { platforms: platformsOf(f), binaries: f.binaries, apps: f.apps ?? [], versionCommand: f.check, minimum: f.minimum ?? null }
     const fork = Boolean(p.fork)
     const archived = Boolean(p.archived)
     const kind = p.kind ?? null
@@ -404,6 +452,7 @@ export function buildModel({ tap, records: recordsRoot = tap, now = new Date().t
         about: p.about == null,
         kind: kind == null,
         license: p.license == null,
+        facts: !core,
       },
       shown: {
         title: p.title ?? f.appName ?? f.name,
@@ -412,8 +461,10 @@ export function buildModel({ tap, records: recordsRoot = tap, now = new Date().t
         license: p.license ?? f.license ?? null,
         repository: shownRepository,
       },
-      install: `brew install --${f.kind} ${TAP}/${f.name}`,
-      card: `${site}${f.name}/`,
+      install: core?.link?.install?.[0]?.command ?? null,
+      life,
+      facts,
+      card: core?.link?.url ?? `${site}${f.name}/`,
     }
   })
   for (const name of records.keys()) if (!files.some((f) => f.name === name)) warn(`catalog/${name}: a record without a package file; not shown`)

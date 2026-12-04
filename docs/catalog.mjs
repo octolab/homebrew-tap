@@ -1,8 +1,8 @@
 // The package files of the tap: what Formula/*.rb and Casks/*.rb say about
-// themselves. The site of the tap reads them for the facts of its own
-// artifact (the version, the platforms, the binaries, the app, the fact of a
-// service, the command of the test); the values of the core come only from
-// the records catalog/<name>/index.json (docs/hub/model.mjs).
+// themselves. The site of the tap reads them for the version the tap
+// installs, the fact of a service and the sign of revocation, and for the
+// facts of a package that has no card yet; the card, catalog/<name>/index.json,
+// carries the facts and the commands of every other (docs/hub/model.mjs).
 //
 // Zero dependencies: Node only.
 
@@ -14,6 +14,9 @@ export const KINDS = { formula: 'Formula', cask: 'Casks' }
 
 // macOS releases a Cask may require, by the symbol Homebrew uses
 const MACOS = { tahoe: '26', sequoia: '15', sonoma: '14', ventura: '13', monterey: '12', big_sur: '11' }
+// the name the page shows for the symbol: its number, else its name, e.g.
+// "Golden Gate" for a release missing from MACOS
+export const macosName = (symbol) => (symbol ? (MACOS[symbol] ?? symbol.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')) : null)
 
 // A Ruby string literal in double quotes; GoReleaser writes multi-line ones.
 const string = (text, key) => {
@@ -79,8 +82,7 @@ export function parseCask(text) {
     repository: repository(text.replace(/#\{version\}/g, '0')),
     os: linux ? ['macOS', 'Linux'] : ['macOS'],
     arch: arch ? [{ arm64: 'arm64', intel: 'x86_64', x86_64: 'x86_64' }[arch] ?? arch] : ['arm64', 'x86_64'],
-    // a release missing from MACOS shows by its name, e.g. "Golden Gate"
-    minimum: macos ? (MACOS[macos] ?? macos.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')) : null,
+    minimum: macosName(macos),
     apps: unique([...text.matchAll(/^\s*app\s+"([^"]+)"/gm)].map((m) => m[1])),
     binaries: unique([...text.matchAll(/^\s*binary\s+"([^"]+)"/gm)].map((m) => m[1].split('/').at(-1))),
     service: false,

@@ -50,7 +50,8 @@ const byDate = (a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.name.lo
 
 // --- pieces ------------------------------------------------------------------
 
-const cmd = (t, small) => `<div class="command${small ? ' small' : ''}"><code><span>$</span> ${esc(t)}</code><button type="button">copy</button></div>`
+// a command of the card, shown as it is; no command, nothing
+const cmd = (t, small) => (t ? `<div class="command${small ? ' small' : ''}"><code><span>$</span> ${esc(t)}</code><button type="button">copy</button></div>` : '')
 
 // ctx.base is the path from the current page to the root of the site
 function mark(p, size, ctx) {
@@ -59,15 +60,20 @@ function mark(p, size, ctx) {
   return `<span class="mark" style="${style}">${p.emoji ? esc(p.emoji) : esc(p.shown.title[0].toUpperCase())}</span>`
 }
 const pkgHref = (p, ctx) => `${ctx.base}${p.name}/index.html`
+// the platforms of the card (Go os/arch), in the words of the page
+const ARCH_NAME = { arm64: 'arm64', amd64: 'x86_64' }
+const osOf = (p) => new Set(p.facts.platforms.map((x) => x.split('/')[0]))
+const archOf = (p) => [...new Set(p.facts.platforms.map((x) => x.split('/')[1]))].map((a) => ARCH_NAME[a] ?? a).sort()
 const platforms = (p) => {
-  const f = p.file
   const out = []
-  if (f.os.includes('macOS')) out.push(f.minimum ? `macOS ${f.minimum}+` : 'macOS')
-  if (f.os.includes('Linux')) out.push('Linux')
-  if (f.arch.length === 1 && f.arch[0] === 'arm64') out.push('Apple Silicon')
-  else if (f.arch.length) out.push(f.arch.join(' and '))
+  if (osOf(p).has('darwin')) out.push(p.facts.minimum ? `macOS ${p.facts.minimum}+` : 'macOS')
+  if (osOf(p).has('linux')) out.push('Linux')
+  const arch = archOf(p)
+  if (arch.length === 1 && arch[0] === 'arm64') out.push('Apple Silicon')
+  else if (arch.length) out.push(arch.join(' and '))
   return out
 }
+const factsLine = (p) => [...p.facts.apps, ...p.facts.binaries].join(', ')
 const statusLabel = (p) => (p.archived ? (p.fork ? 'Archived fork' : 'Archived') : p.fork ? 'Fork' : !p.form ? 'No description' : p.status === 'legacy' ? 'Earlier project' : p.profile === 'derived' ? 'No release for a year' : raw(p.shownStatus))
 // the note of the chronology, else the GitHub release; both are null for a stale record
 const versionLink = (p) => (p.notes || p.release ? `<a href="${esc(p.notes ?? p.release)}" title="${p.notes ? 'Release notes' : 'GitHub release'}">v${esc(p.version)}</a>` : `v${esc(p.version)}`)
@@ -85,11 +91,11 @@ function nbBadges(p) {
 
 // What a chip of the facets matches; the kind facet takes only a declared kind.
 export function facetsOf(p) {
-  const f = p.file
+  const arch = archOf(p)
   return {
     kind: p.kind ? [p.kind] : [],
     package: [p.package],
-    platform: [...(f.os.includes('Linux') ? ['Linux'] : []), ...(f.arch.includes('arm64') ? ['Apple Silicon'] : []), ...(f.arch.includes('x86_64') ? ['Intel'] : [])],
+    platform: [...(osOf(p).has('linux') ? ['Linux'] : []), ...(arch.includes('arm64') ? ['Apple Silicon'] : []), ...(arch.includes('x86_64') ? ['Intel'] : [])],
     service: p.service ? ['local service'] : [],
     family: p.family ? [p.family] : [],
     nb: [p.neighbours.install && 'install script', p.neighbours.skills && 'skills', p.neighbours.vanity && 'go install'].filter(Boolean),
@@ -102,7 +108,7 @@ const dataPkg = (p) => `data-package="octolab/tap/${esc(p.name)}" data-version="
 const facetAttr = (p) => esc(Object.entries(facetsOf(p)).flatMap(([k, vs]) => vs.map((v) => `${k}|${v}`)).join(';'))
 
 function card(p, ctx, tag = 'article') {
-  const facts = [...(p.file.apps ?? []), ...p.file.binaries].join(', ')
+  const facts = factsLine(p)
   const siteLink = p.url ? `<a href="${esc(p.url)}">${host(p.url)} ↗</a>` : ''
   return `<${tag} class="card" id="${p.name}" ${dataPkg(p)} data-facets="${facetAttr(p)}">
   <header class="head">${mark(p, 44, ctx)}<div><h3><a href="${pkgHref(p, ctx)}">${esc(p.shown.title)}</a></h3>
@@ -124,16 +130,16 @@ function row(p, b, ctx) {
 }
 
 function panel(p, i, ctx) {
-  const facts = [[...(p.file.apps ?? []), ...p.file.binaries].join(', '), ...platforms(p)].filter(Boolean).join(' · ')
+  const facts = [factsLine(p), ...platforms(p)].filter(Boolean).join(' · ')
   let svc = ''
-  if (p.service) {
-    svc = `<p class="tc"># on macOS, keep its service running</p>${cmd(`brew services start ${p.install.split(' ').at(-1)}`)}`
+  if (p.service && p.life.start) {
+    svc = `<p class="tc"># on macOS, keep its service running</p>${cmd(p.life.start)}`
     if (p.service.open) svc += cmd(p.service.open)
     else if (p.service.url) svc += `<p class="tc"># then open <a href="${esc(p.service.url)}">${esc(p.service.url.replace(/^http:\/\/|\/$/g, ''))}</a></p>`
   }
   return `<div class="terminal" data-panel="${i}"${i ? ' hidden' : ''}><div class="tbar"><span>●●● zsh — octolab/tap/${p.name}</span><span class="v">v${esc(p.version)}</span></div><div class="tbody">
    ${p.shown.about ? `<p class="tc"># ${esc(p.shown.about)}</p>` : ''}${cmd(p.install)}${p.whatsNew ? `<p class="tc new"># new in ${esc(p.tag)}: ${esc(p.whatsNew)}</p>` : ''}<p class="tc"># ${esc(facts)}</p>
-   ${svc}${p.file.check ? cmd(p.file.check) : ''}</div><div class="tcap"><span>Later: <code>brew upgrade --${p.package} octolab/tap/${p.name}</code></span><a href="${pkgHref(p, ctx)}">${p.url ? host(p.url) : 'All about it'} ↗</a></div></div>`
+   ${svc}${cmd(p.facts.versionCommand)}</div><div class="tcap"><span>${p.life.upgrade ? `Later: <code>${esc(p.life.upgrade)}</code>` : ''}</span><a href="${pkgHref(p, ctx)}">${p.url ? host(p.url) : 'All about it'} ↗</a></div></div>`
 }
 
 function hero(shelf, list, ctx) {
@@ -191,7 +197,7 @@ export function renderHome(model) {
   if (!main.length) h += '<p class="slead">No described products yet.</p>'
   h += '</div></section>'
   if (services.length) {
-    h += `<section class="services" id="services"><div><p class="eyebrow">LOCAL SERVICES</p><h2>${NUM[services.length - 1] ?? services.length} of them keep a page open on your Mac.</h2><p>On macOS, <code>brew services</code> runs each of them as you, without root. They listen on loopback only.</p></div><ul class="slist">${services.map((p) => `<li><span class="sname">${mark(p, 22, ctx)}${esc(p.shown.title)}</span>${cmd(`brew services start octolab/tap/${p.name}`, true)}<span class="addr">${p.service.open ? `<code>${esc(p.service.open)}</code>` : p.service.url ? `<a href="${esc(p.service.url)}">${esc(p.service.url.replace(/^http:\/\/|\/$/g, ''))}</a>` : 'address not published'}</span></li>`).join('')}</ul></section>`
+    h += `<section class="services" id="services"><div><p class="eyebrow">LOCAL SERVICES</p><h2>${NUM[services.length - 1] ?? services.length} of them keep a page open on your Mac.</h2><p>On macOS, <code>brew services</code> runs each of them as you, without root. They listen on loopback only.</p></div><ul class="slist">${services.map((p) => `<li><span class="sname">${mark(p, 22, ctx)}${esc(p.shown.title)}</span>${p.life?.start ? cmd(p.life.start, true) : ''}<span class="addr">${p.service.open ? `<code>${esc(p.service.open)}</code>` : p.service.url ? `<a href="${esc(p.service.url)}">${esc(p.service.url.replace(/^http:\/\/|\/$/g, ''))}</a>` : 'address not published'}</span></li>`).join('')}</ul></section>`
   }
   let n = 2
   if (fresh.length) {
@@ -211,7 +217,8 @@ export function render404(model) {
 }
 
 // The versions of a package: the files of history, newest first.
-// Homebrew installs only the current one, so a version has no command.
+// Homebrew installs only the current one, so a version has no command;
+// the one whose file carries an install is the one brew installs.
 function versionsBlock(p) {
   if (!p.versions.length) return ''
   const li = (h) => {
@@ -221,7 +228,7 @@ function versionsBlock(p) {
     // without a tag of the tap has no such day and shows none
     const when = h.listed_at ? `in the tap ${fmt(h.listed_at)}` : ''
     const now = h.tag === p.tag && p.current
-    return `<li${now ? ' class="now"' : ''}><span class="vt">${link ? `<a href="${esc(link)}" title="${h.notes?.url ? 'Release notes' : 'GitHub release'}">${esc(h.tag)}</a>` : esc(h.tag)}</span><span class="vd">${when}</span><span class="vs">${slogan ? esc(slogan) : ''}${now ? ' <span class="tag">installed by brew</span>' : ''}</span></li>`
+    return `<li${now ? ' class="now"' : ''}><span class="vt">${link ? `<a href="${esc(link)}" title="${h.notes?.url ? 'Release notes' : 'GitHub release'}">${esc(h.tag)}</a>` : esc(h.tag)}</span><span class="vd">${when}</span><span class="vs">${slogan ? esc(slogan) : ''}${h.install !== null && h.install !== undefined ? ' <span class="tag">installed by brew</span>' : ''}</span></li>`
   }
   return `<section class="section" id="versions"><p class="eyebrow">VERSIONS IN THE TAP</p><p class="slead">${count(p.versions.length, 'version')} published here. Homebrew installs the current one; <code>brew upgrade</code> moves to it.</p><ul class="versions">${p.versions.map(li).join('')}</ul></section>`
 }
@@ -229,7 +236,8 @@ function versionsBlock(p) {
 export function renderPackage(p, model) {
   const ctx = { base: '../', site: model.site, path: `${p.name}/`, description: p.shown.about ?? undefined }
   const n = p.neighbours
-  const ways = [`<div class="way"><h4>Homebrew</h4>${cmd(p.install)}<p>Upgrades with <code>brew upgrade</code>.</p></div>`]
+  const later = [p.life.upgrade && `Upgrades with <code>${esc(p.life.upgrade)}</code>`, p.life.remove && `removes with <code>${esc(p.life.remove)}</code>`].filter(Boolean).join('; ')
+  const ways = [`<div class="way"><h4>Homebrew</h4>${cmd(p.install)}${later ? `<p>${later}.</p>` : ''}</div>`]
   if (n.install) {
     const c = n.install.install?.find((x) => x.id === 'curl')
     ways.push(`<div class="way"><h4>Install script <a class="b nb" href="${esc(n.install.url)}">install.octolab.org</a></h4>${c ? cmd(c.command) : ''}<p>${n.install.since ? `Installs ${esc(n.install.since)} and later.` : `<a href="${esc(n.install.url)}">The card in the install catalog</a>.`}</p></div>`)
@@ -240,7 +248,6 @@ export function renderPackage(p, model) {
     ways.push(`<div class="way"><h4>Go <a class="b nb" href="${esc(n.vanity.url)}">go.octolab.org</a></h4>${(cmds.length ? cmds : get).map((x) => cmd(x)).join('')}<p><a href="${esc(n.vanity.url)}">The card in the Go catalog</a>.</p></div>`)
   }
   if (n.skills) ways.push(`<div class="way"><h4>Skills for your agent <a class="b nb" href="${esc(n.skills.url)}">octolab/skills</a></h4><p>${n.skills.skills ? `${count(n.skills.skills.length, 'skill')} (${esc(n.skills.skills.join(', '))}): ` : ''}<a href="${esc(n.skills.url)}">the card in the skills catalog</a>.</p></div>`)
-  const f = p.file
   const by = p.profile === 'derived' ? `${esc(p.publisher)} · described by the hub` : p.profile === 'published' ? `${esc(p.publisher)} · published with the release` : 'no record yet'
   const art = p.thumb ? `<img src="./thumb.png" alt="">` : esc(p.emoji ?? p.shown.title[0].toUpperCase())
   const h = `<p class="eyebrow"><a href="../index.html">← octolab/tap</a> / ${p.package.toUpperCase()}</p>
@@ -249,9 +256,9 @@ export function renderPackage(p, model) {
   ${p.shown.about ? `<p class="slogan">${esc(p.shown.about)}</p>` : ''}${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}${p.whatsNew ? `<p class="whatsnew"><b>${esc(p.tag)}</b>${esc(p.whatsNew)}</p>` : ''}</div>
   <div class="thumb big${p.thumb ? ' has' : ''}">${art}</div></div>
   <section class="section"><p class="eyebrow">ALL WAYS TO INSTALL</p><div class="ways">${ways.join('')}</div></section>
-  ${p.service ? `<section class="section"><p class="eyebrow">LOCAL SERVICE</p>${cmd(`brew services start octolab/tap/${p.name}`)}<p class="desc">${p.service.open ? `Open it with <code>${esc(p.service.open)}</code>.` : p.service.url ? `Then open <a href="${esc(p.service.url)}">${esc(p.service.url)}</a>.` : 'The project has not published the address of its service.'}</p></section>` : ''}
+  ${p.service ? `<section class="section"><p class="eyebrow">LOCAL SERVICE</p>${cmd(p.life.start)}<p class="desc">${p.service.open ? `Open it with <code>${esc(p.service.open)}</code>.` : p.service.url ? `Then open <a href="${esc(p.service.url)}">${esc(p.service.url)}</a>.` : 'The project has not published the address of its service.'}</p></section>` : ''}
   ${versionsBlock(p)}
-  <section class="section"><p class="eyebrow">FACTS OF THE ${p.package.toUpperCase()}</p><dl class="kv"><dt>${f.apps?.length ? 'app' : 'binaries'}</dt><dd>${esc([...(f.apps ?? []), ...f.binaries].join(', ')) || '—'}</dd><dt>platforms</dt><dd>${platforms(p).join(' · ')}</dd>${f.minimum ? `<dt>minimum macOS</dt><dd>${esc(f.minimum)}</dd>` : ''}${p.shown.license ? `<dt>license</dt><dd>${esc(p.shown.license)}</dd>` : ''}${f.check ? `<dt>version check</dt><dd><code>${esc(f.check)}</code></dd>` : ''}${p.published_at ? `<dt>released</dt><dd>${fmt(p.published_at)}</dd>` : ''}${p.listed_at ? `<dt>in the tap</dt><dd>${fmt(p.listed_at)}</dd>` : ''}${p.shown.repository ? `<dt>repository</dt><dd><a href="https://github.com/${esc(p.shown.repository)}">${esc(p.shown.repository)}</a>${p.repository_id ? ` · id ${p.repository_id}` : ''}</dd>` : ''}${p.upstream ? `<dt>fork of</dt><dd><a href="https://github.com/${esc(p.upstream)}">${esc(p.upstream)}</a></dd>` : ''}<dt>record</dt><dd>${by}</dd></dl></section>`
+  <section class="section"><p class="eyebrow">FACTS OF THE ${p.package.toUpperCase()}</p><dl class="kv"><dt>${p.facts.apps.length ? 'app' : 'binaries'}</dt><dd>${esc(factsLine(p)) || '—'}</dd><dt>platforms</dt><dd>${platforms(p).join(' · ')}</dd>${p.facts.minimum ? `<dt>minimum macOS</dt><dd>${esc(p.facts.minimum)}</dd>` : ''}${p.shown.license ? `<dt>license</dt><dd>${esc(p.shown.license)}</dd>` : ''}${p.facts.versionCommand ? `<dt>version check</dt><dd><code>${esc(p.facts.versionCommand)}</code></dd>` : ''}${p.life.stop ? `<dt>stop the service</dt><dd><code>${esc(p.life.stop)}</code></dd>` : ''}${p.published_at ? `<dt>released</dt><dd>${fmt(p.published_at)}</dd>` : ''}${p.listed_at ? `<dt>in the tap</dt><dd>${fmt(p.listed_at)}</dd>` : ''}${p.shown.repository ? `<dt>repository</dt><dd><a href="https://github.com/${esc(p.shown.repository)}">${esc(p.shown.repository)}</a>${p.repository_id ? ` · id ${p.repository_id}` : ''}</dd>` : ''}${p.upstream ? `<dt>fork of</dt><dd><a href="https://github.com/${esc(p.upstream)}">${esc(p.upstream)}</a></dd>` : ''}<dt>record</dt><dd>${by}</dd></dl></section>`
   return page(`${p.shown.title} · octolab/tap`, h, ctx)
 }
 

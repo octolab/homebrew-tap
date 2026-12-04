@@ -49,8 +49,8 @@ flowchart LR
 ```
 
 - A record that the command of brew-action rejects stops the build: the
-  previous deployment stays online. A package without a record does not: it
-  shows by its package file until its project publishes.
+  previous deployment stays online. Since brew-action v0.2.3 so does a
+  package file without a card, and a card behind its package file.
 - The neighbours of a package come from the field `neighbors` of its record
   only; no other hub is asked. A revoked package (`disable!` or `deprecate!`
   `because: "revoked…"`) is not shown and the smoke test does not look for it.

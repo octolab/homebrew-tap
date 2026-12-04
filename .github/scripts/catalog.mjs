@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The catalog of the tap, from the command line. Zero dependencies: Node and git.
 //
-//   catalog.mjs check    (offline: the package files, the records and the files of history agree; stale records are warnings)
+//   catalog.mjs check    (offline: the package files, the cards and the files of history agree; a card behind its package is a warning here, a refusal of brew-action's check)
 //   catalog.mjs list     (the packages as the site shows them, one per line)
 //
 // The records catalog/<name>/index.json are checked against the schema of
@@ -56,7 +56,7 @@ function main(mode) {
     }
     case 'list': {
       for (const p of checkTap().packages) {
-        console.log([p.package, p.install.split(' ').at(-1), p.version, p.date ?? '-', p.profile ?? p.form ?? 'no record', p.repository ?? '-'].join('\t'))
+        console.log([p.package, p.install ?? `no card: ${p.name}`, p.version, p.date ?? '-', p.profile ?? p.form ?? 'no record', p.repository ?? '-'].join('\t'))
       }
       break
     }
