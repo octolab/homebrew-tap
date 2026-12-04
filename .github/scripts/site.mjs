@@ -6,8 +6,8 @@
 //   site.mjs settings                    (Pages on GitHub: source, domain and HTTPS as settings.json declares)
 //   site.mjs site-env                    (CI: SITE_URL and BASE_PATH of a preview, from settings.json pages)
 //   site.mjs smoke <site-url> [--retries <n>]
-//                                        (CI: the deployed site serves the page, its assets and the current catalog)
-//   site.mjs doctor                      (on demand: settings, workflows and the live site, with remediation)
+//                                        (CI: the deployed site serves the page, its assets and every package of the tap)
+//   site.mjs doctor                      (on demand: settings, workflows, SHA pinning and the live site, with remediation)
 //
 // The pages, site-env and smoke modes follow .github/scripts/release.mjs of
 // octomation/pulse, so the sites of OctoLab fail the same way.
@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { loadCatalog } from '../../docs/catalog.mjs'
+import { scanTap, TAP } from '../../docs/catalog.mjs'
 
 const SETTINGS = '.github/settings.json'
 
@@ -37,7 +37,7 @@ function gh(...args) {
 export function settings(dir = root()) {
   const file = join(dir, SETTINGS)
   const cfg = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-  return { pages: cfg.pages || null, workflows: cfg.workflows || {} }
+  return { pages: cfg.pages || null, actions: cfg.actions || {}, workflows: cfg.workflows || {} }
 }
 
 // owner/name from GITHUB_REPOSITORY or the origin remote.
@@ -96,11 +96,9 @@ async function probe(url, init = {}) {
   }
 }
 
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-// What the deployed page must show: every package of the catalog, in its own
-// card (data-package), with its install command and the version of the tap.
-// A page built before the last release fails here.
+// What the deployed page must show: every package file of the tap, in its own
+// card or row (data-package), with its install command and the version of
+// its file (data-version). A page built before the last release fails here.
 export function catalogErrors(html, items, site) {
   const errors = []
   for (const item of items) {
@@ -109,14 +107,22 @@ export function catalogErrors(html, items, site) {
       errors.push(`${site}: ${item.token} has no card on the page`)
       continue
     }
-    const card = html.slice(start, html.indexOf('</article>', start))
+    const tag = html.slice(start, html.indexOf('>', start))
+    const end = html.indexOf('</article>', start)
+    const card = html.slice(start, end < 0 ? undefined : end)
     if (!card.includes(`${item.token}</code>`)) errors.push(`${site}: the card of ${item.token} has no install command`)
-    if (item.version && !new RegExp(`>v${escape(item.version)}<`).test(card)) {
-      errors.push(`${site}: ${item.token} is not shown at v${item.version}; the site is older than the tap, rebuild it`)
+    const shown = /data-version="([^"]*)"/.exec(tag)?.[1]
+    if (item.version && shown !== item.version) {
+      errors.push(`${site}: ${item.token} is shown at v${shown || '?'}, the tap has v${item.version}; the site is older than the tap, rebuild it`)
     }
   }
   return errors
 }
+
+// The packages the page must show: the package files of the tap, but a
+// revoked one (disable! or deprecate! with the sign of revocation), which the
+// catalog hides.
+export const tapItems = (dir = root()) => scanTap(dir).filter((f) => !f.revoked).map((f) => ({ token: `${TAP}/${f.name}`, version: f.version }))
 
 async function smokeOnce(site, { items, pages, slug }) {
   const errors = []
@@ -127,11 +133,11 @@ async function smokeOnce(site, { items, pages, slug }) {
   expect(home.status === 200 && home.type.includes('text/html'), `${site}: ${show(home)}, want an HTML page`)
   if (home.status !== 200) return errors
 
-  // A stale base path is exactly this: the page loads, its assets do not.
-  const assets = [...new Set(home.text.match(/(?:href|src)="([^"]*\/_next\/static\/[^"]+\.(?:css|js))"/g) || [])]
-    .map((a) => new URL(a.replace(/^(?:href|src)="|"$/g, ''), site).href)
-  expect(assets.length > 0, `${site}: no /_next/static assets referenced`)
-  for (const url of [assets.find((a) => a.endsWith('.css')), assets.find((a) => a.endsWith('.js'))].filter(Boolean)) {
+  // A stale base path is exactly this: the page loads, its stylesheet does not.
+  const css = home.text.match(/<link rel="stylesheet" href="([^"]+)"/)?.[1]
+  expect(Boolean(css), `${site}: no stylesheet referenced`)
+  if (css) {
+    const url = new URL(css, site).href
     const r = await probe(url, { method: 'HEAD' })
     expect(r.status === 200, `${url}: ${show(r)}; the site was built for another base path, rebuild it`)
   }
@@ -151,7 +157,7 @@ async function smokeOnce(site, { items, pages, slug }) {
   errors.push(...catalogErrors(home.text, items, site))
 
   const missing = await probe(new URL('smoke-missing-page/', site).href)
-  expect(missing.status === 404 && missing.text.includes('/_next/static/'), `${site}smoke-missing-page/: ${show(missing)}, want the site's own 404`)
+  expect(missing.status === 404 && missing.text.includes('This page is not in the tap'), `${site}smoke-missing-page/: ${show(missing)}, want the site's own 404`)
 
   // Enforce HTTPS: the plain address only redirects to the secure one.
   if (pages?.cname && pages.https_enforced) {
@@ -174,7 +180,7 @@ async function smokeOnce(site, { items, pages, slug }) {
 // Pages may serve the previous deployment for a while after deploy-pages returns.
 export async function smoke(site, retries, context) {
   if (!Number.isInteger(retries) || retries < 0) return [`--retries must be a non-negative integer, got ${retries}`]
-  const ctx = context ?? { items: loadCatalog(root(), { dates: false }).items, pages: settings().pages, slug: repoSlug() }
+  const ctx = context ?? { items: tapItems(), pages: settings().pages, slug: repoSlug() }
   let errors = []
   for (let i = 0; i <= retries; i++) {
     errors = await smokeOnce(slash(site), ctx)
@@ -184,27 +190,52 @@ export async function smoke(site, retries, context) {
   return errors
 }
 
+// The state of each workflow against settings.json.
+export function workflowsReport(workflows, declared, slug) {
+  const report = []
+  const files = workflows.filter((w) => w.path.startsWith('.github/workflows/'))
+  for (const workflow of files) {
+    const file = workflow.path.split('/').at(-1)
+    const state = declared[file]?.state || 'active'
+    // "disabled" accepts any way of being off: by hand, or after 60 days without activity
+    const matches = workflow.state === state || (state === 'disabled' && workflow.state.startsWith('disabled'))
+    if (matches) report.push(['ok', `${workflow.name} is ${workflow.state}${declared[file]?.reason ? `: ${declared[file].reason}` : ''}`])
+    else if (state === 'active') report.push(['fail', `${workflow.name} is ${workflow.state}; after pushing the reviewed YAML, run: gh workflow enable ${file} -R ${slug}`])
+    else report.push(['fail', `${workflow.name} is ${workflow.state}, ${SETTINGS} wants ${state}; run: gh workflow disable ${file} -R ${slug}, or drop it from ${SETTINGS}`])
+  }
+  return report
+}
+
+// SHA pinning of actions: `actual` is the answer of
+// GET /repos/{slug}/actions/permissions. It is turned on after the pinned
+// workflows are on main, so a workflow pinned by a tag fails before that.
+export function actionsReport(actual, want, slug) {
+  if (want.sha_pinning_required === undefined) return []
+  const on = Boolean(actual.sha_pinning_required)
+  if (on === want.sha_pinning_required) return [['ok', `SHA pinning of actions is ${on ? 'required' : 'not required'}, as ${SETTINGS} declares`]]
+  return [['fail', `SHA pinning of actions is ${on ? 'required' : 'not required'}, ${SETTINGS} wants ${want.sha_pinning_required ? 'it required' : 'it off'}; once every uses: on main is pinned by a SHA: ` +
+    `gh api -X PUT repos/${slug}/actions/permissions -F enabled=true -f allowed_actions=${actual.allowed_actions || 'all'} -F sha_pinning_required=${want.sha_pinning_required}`]]
+}
+
 async function doctor() {
   const report = []
   const ok = (m) => report.push(['ok', m])
   const fail = (m) => report.push(['fail', m])
   const slug = repoSlug()
   if (!slug) return [['fail', 'cannot resolve the repository; set GITHUB_REPOSITORY or the origin remote']]
-  const { pages: want, workflows: declared } = settings()
+  const { pages: want, actions, workflows: declared } = settings()
 
   try {
     const workflows = JSON.parse(gh('api', `repos/${slug}/actions/workflows`, '--paginate', '--slurp')).flatMap((page) => page.workflows)
-    for (const workflow of workflows.filter((w) => w.path.startsWith('.github/workflows/'))) {
-      const file = workflow.path.split('/').at(-1)
-      const state = declared[file]?.state || 'active'
-      // "disabled" accepts any way of being off: by hand, or after 60 days without activity
-      const matches = workflow.state === state || (state === 'disabled' && workflow.state.startsWith('disabled'))
-      if (matches) ok(`${workflow.name} is ${workflow.state}${declared[file]?.reason ? `: ${declared[file].reason}` : ''}`)
-      else if (state === 'active') fail(`${workflow.name} is ${workflow.state}; after pushing the reviewed YAML, run: gh workflow enable ${file} -R ${slug}`)
-      else fail(`${workflow.name} is ${workflow.state}, ${SETTINGS} wants ${state}; run: gh workflow disable ${file} -R ${slug}, or drop it from ${SETTINGS}`)
-    }
+    report.push(...workflowsReport(workflows, declared, slug))
   } catch (e) {
     fail(`workflows are not readable (${e.message})`)
+  }
+
+  try {
+    report.push(...actionsReport(JSON.parse(gh('api', `repos/${slug}/actions/permissions`)), actions, slug))
+  } catch (e) {
+    fail(`the Actions permissions are not readable (${e.message})`)
   }
 
   let actual = null

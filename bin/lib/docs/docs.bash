@@ -1,44 +1,25 @@
 # shellcheck source=../git/core.bash  # @root
-# shellcheck source=../utils/npm.bash # @consistent @lock
 
-# Example: run docs npm ci
-# Example: run docs npm i nextra@latest
+# The site of the tap: docs/hub/build.mjs, zero dependencies (docs/README.md).
 #
-# Example: run docs install|dev|build|start|publish
-# Example: run docs npm ci -- build -- start
+# Example: run docs build            the site into docs/dist, offline: records, their neighbours, history
+# Example: run docs serve [port]     docs/dist at http://localhost:<port>/ (3000 by default)
+# Example: run docs scenarios [name] the build scenarios on the stubs
+# Example: run docs test             the tests of the site and its scripts
 docs() {
-  pushd "$(@root)/docs" >/dev/null || exit 1
-  trap 'popd >/dev/null' ERR
+  local root
+  root="$(@root)"
+  local cmd="${1:-build}"
+  shift || true
 
-  if [[ ${#@} -eq 0 ]]; then
-    set -- install -- build -- start
-  fi
-
-  local arg args=()
-  for arg in "${@}"; do
-    shift
-
-    if [[ ${#args[@]} -eq 0 ]]; then
-      case "${arg}" in
-      install) if ! @consistent; then npm ci && @lock; fi ;;
-      dev) npx --no-install next dev ;;
-      build) npx --no-install next build ;;
-      start) npx --no-install next start ;;
-      publish) rm -rf dist/ && TARGET=static npx --no-install next build ;;
-      --) continue ;;
-      *) args+=("${arg}") ;;
-      esac
-      continue
-    fi
-
-    if [[ "${arg}" == '--' ]]; then
-      "${args[@]}"
-      args=()
-      continue
-    fi
-    args+=("${arg}")
-  done
-  "${args[@]}"
-
-  popd >/dev/null || exit 1
+  case "${cmd}" in
+  build) node "${root}/docs/hub/build.mjs" --out "${root}/docs/dist" "${@}" ;;
+  serve) python3 -m http.server --bind 127.0.0.1 --directory "${root}/docs/dist" "${1:-3000}" ;;
+  scenarios) node "${root}/docs/hub/scenarios.mjs" "${1:-all}" ;;
+  test) node --test --test-concurrency=1 "${root}/docs/hub/*.test.mjs" "${root}/.github/scripts/*.test.mjs" ;;
+  *)
+    echo "usage: docs build | serve [port] | scenarios [name] | test" >&2
+    return 1
+    ;;
+  esac
 }

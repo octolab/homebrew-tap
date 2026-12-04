@@ -1,39 +1,29 @@
 name: Documentation delivery
 
+# The site of the tap, built from the records catalog/<name>/index.json and
+# the files of history history/<name>/<tag>.json that octomation/brew-action
+# writes, and from the package files (docs/README.md). The neighbours come
+# only from the field neighbors of each record: no index of another hub is
+# read and nothing is sent to the other hubs. The lines marked "# hub:" are
+# the tap's own.
 on:
   pull_request:
-    branches: [ main ]
-    paths:
-      - '.github/actions/notify/**'
-      - '.github/scripts/**'
-      - '.github/settings.json'
-      - '.github/workflows/cd.docs.yml'
-      - 'Casks/**'
-      - 'Formula/**'
-      - 'README.md'
-      - 'Taskfile'
-      - 'bin/lib/**'
-      - 'docs/**'
 
-  # a release of a product pushes its Formula or Cask here: the catalog
-  # follows the tap, so every such push rebuilds the site
+  # a release pushes its Formula or Cask, and publish of brew-action its
+  # record, with the token of the GitHub App "OctoLab Releaser": such pushes
+  # start workflows, so the site follows the tap without anyone touching it
   push:
     branches: [ main ]
-    paths:
+    paths: # hub: the paths the site is built from; catalog/** must stay
       - '.github/actions/notify/**'
       - '.github/scripts/**'
       - '.github/settings.json'
       - '.github/workflows/cd.docs.yml'
       - 'Casks/**'
       - 'Formula/**'
-      - 'README.md'
-      - 'Taskfile'
-      - 'bin/lib/**'
+      - 'catalog/**'
       - 'docs/**'
-
-  # no schedule: GitHub disables a scheduled workflow after 60 days without
-  # activity in the repository, and a disabled workflow ignores push too, so a
-  # quiet tap would stop following the next release
+      - 'history/**'
 
   workflow_dispatch:
     inputs:
@@ -43,9 +33,13 @@ on:
         default: manual healthcheck
         required: true
 
+# a running build is never cancelled; of the builds waiting, GitHub keeps the
+# newest, whose commit holds the ones before it. A pull request waits in a
+# group of its own and is cancelled by its next push, so it never takes the
+# place of a waiting build of main
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -57,29 +51,47 @@ jobs:
     permissions:
       contents: read
       pages: read
+    outputs:
+      sha: ${{ steps.checkout.outputs.sha }}
 
     steps:
-      # the full history gives each package the date of its last update
       - name: Checkout the repository
-        uses: actions/checkout@v7.0.1
-        with: { fetch-depth: 0 }
-      - name: Set up Node.js environment
-        uses: actions/setup-node@v7.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: docs/package-lock.json
-          check-latest: true
+          persist-credentials: false
+      - name: Remember the commit
+        id: checkout
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Checkout brew-action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: octomation/brew-action
+          ref: 3da959d57546cb9ba00bffbd9ef7e0abb8f3f9a5 # v0.2.1
+          path: .brew-action
+          persist-credentials: false
+      - name: Set up Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+      # the records against the pinned package: schema 2 with its schema,
+      # schema 1 with hub-kit, the files next to each (CONTRACT.md 7). cue
+      # v0.18.0 is the one on PATH when it is that version, else it is
+      # downloaded and checked by its sha256: nothing else to install
+      - name: Check the records
+        run: node .brew-action/scripts/catalog-check.mjs .
+      # hub: the catalog's own build: the site from the records, the files of
+      # history and the package files
       - name: Test the scripts
-        run: node --test .github/scripts/*.test.mjs
-      - name: Check the catalog
+        run: node --test --test-concurrency=1 'docs/hub/*.test.mjs' '.github/scripts/*.test.mjs'
+      # every package file downloads from GitHub releases, every record has its package
+      - name: Check the package files
         run: node .github/scripts/catalog.mjs check
       - name: Set up GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: pages
-        uses: actions/configure-pages@v6.0.0
-      # the build bakes the base path and the origin in: refuse a domain
-      # that .github/settings.json does not expect
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # the build bakes the origin in: refuse a domain that
+      # .github/settings.json does not expect
       - name: Check the Pages domain
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -91,25 +103,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/site.mjs settings
-      - name: Install dependencies
-        run: ./Taskfile docs npm ci
-
       - name: Resolve the preview URL
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         run: node .github/scripts/site.mjs site-env >> "$GITHUB_ENV"
+      # offline: the records, their neighbors and the files of history only
       - name: Build the site
-        run: ./Taskfile docs build
         env:
-          TARGET: static
-          BASE_PATH: ${{ steps.pages.outputs.base_path || env.BASE_PATH }}
           SITE_URL: ${{ steps.pages.outputs.base_url || env.SITE_URL }}
+        run: node docs/hub/build.mjs --out docs/dist --site "${SITE_URL}"
       - name: Upload the site
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: { path: docs/dist }
 
   deploy:
     name: Deploying
     needs: [ build ]
+    # a pull request and a manual run on another branch deploy nothing
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment:
@@ -123,29 +132,38 @@ jobs:
     steps:
       - name: Deploy it to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5.0.1
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # the commit the site was built from: the smoke test compares the page
+      # with its package files
       - name: Checkout the repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+      - name: Set up Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
       # Pages may serve the previous deployment for a few minutes: retries 20×15s
       - name: Smoke-test the site
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: node .github/scripts/site.mjs smoke "${PAGE_URL}"
-
-  # the sites, release notes and repositories the catalog links to; a broken
-  # link fails this job and its notification, never the deployment
+  # the sites, releases and repositories the records link to; a broken link
+  # fails this job and its notification, never the deployment
   links:
     name: Checking links
     runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v7.0.1
-      - name: Set up Node.js environment
-        uses: actions/setup-node@v7.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-          check-latest: true
+          persist-credentials: false
+      - name: Set up Node.js environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
       - name: Check the links of the catalog
         run: node .github/scripts/catalog.mjs links
 
@@ -157,8 +175,10 @@ jobs:
 
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v7.0.1
-        with: { fetch-depth: 0 }
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Send notification
         uses: ./.github/actions/notify

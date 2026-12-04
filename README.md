@@ -24,33 +24,13 @@ As an alternative, you can use [Shell scripts](https://install.octolab.org/) for
 
 The catalog lives at **[brew.octolab.org](https://brew.octolab.org/)**: what
 each package does, the version the tap installs and a link to the project's
-own site. Releases update the Formulae and the Cask here, and the site follows
-them. How to add a package to the catalog is in [AGENTS.md](AGENTS.md).
-
-<!-- catalog:begin (generated from docs/catalog.json: node .github/scripts/catalog.mjs readme --write) -->
-
-### Tools in active development, each with its own site.
-
-| Package | What it is | Install |
-|:--------|:-----------|:--------|
-| [maintainer](https://maintainer.octolab.org/) | See all of your open source. Move it every day. | `brew install --formula octolab/tap/maintainer` |
-| [indexit](https://indexit.octolab.org/) | Your Telegram. Your data. | `brew install --formula octolab/tap/indexit` |
-| [pulse](https://pulse.octolab.org/) | Your morning, with a hand on the pulse. | `brew install --formula octolab/tap/pulse` |
-| [Sushi](https://sushi.octolab.org/) | The prompt deserves an editor. | `brew install --cask octolab/tap/sushi` |
-| [Tact Reminders](https://reminders.octolab.org/) | See every deadline coming. | `brew install --formula octolab/tap/reminders` |
-| [harness](https://harness.octolab.org/) | Agents that learn from your real work. | `brew install --formula octolab/tap/harness` |
-
-### Still installable, no longer in active development.
-
-| Package | What it is | Install |
-|:--------|:-----------|:--------|
-| [go-service](https://go-service.octolab.org/) <sup>template</sup> | Template for a typical service written in Go. | `brew install --formula octolab/tap/service` |
-| [sparkle](https://github.com/withsparkle/service) <sup>earlier project</sup> | A personal development framework and knowledge platform. | `brew install --formula octolab/tap/sparkle` |
-| [godownloader](https://github.com/kamilsk/godownloader) <sup>fork</sup> | Install scripts from a GoReleaser config. | `brew install --formula octolab/tap/godownloader` |
-| [goimports](https://github.com/kamilsk/go-tools) <sup>fork</sup> | Go imports, fixed and formatted. | `brew install --formula octolab/tap/goimports` |
-| [golangci-lint](https://github.com/kamilsk/golangci-lint) <sup>fork</sup> | Fast linters runner for Go, with looppointer. | `brew install --formula octolab/tap/golangci-lint` |
-
-<!-- catalog:end -->
+own site, and a page per package with its versions. Each package has a
+record, `catalog/<name>/index.json`, and a file per version in `history/`,
+written by [brew-action](https://github.com/octomation/brew-action) with each
+release of the project; the record also carries the links to the other
+OctoLab catalogs the project is in. The site is built from those files and
+the Formulae and the Cask here. How the tap works is in
+[docs/README.md](docs/README.md).
 
 
 <p align="right">made with ❤️ for everyone by <a href="https://www.octolab.org/">OctoLab</a></p>

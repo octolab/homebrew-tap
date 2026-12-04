@@ -3,6 +3,11 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directories: [ '/', '/.github/actions/*' ]
+    # every uses: is pinned by a commit SHA with its version in a comment
+    # (`@<sha> # vX.Y.Z`); Dependabot moves both. brew-action is not excluded,
+    # but the tap does not run it with uses:: the build checks the records with
+    # the scripts of a checkout of brew-action at a ref:, which Dependabot does
+    # not read, so that ref: moves by hand with the release of brew-action
     schedule:
       interval: weekly
       day: monday
@@ -14,19 +19,4 @@ updates:
       - 'scope: deps'
     commit-message:
       prefix: 'ci/cd'
-      include: 'scope'
-
-  - package-ecosystem: npm
-    directory: /docs/
-    schedule:
-      interval: weekly
-      day: monday
-      time: '05:00'
-      timezone: UTC
-    labels:
-      - 'type: improvement'
-      - 'scope: docs'
-      - 'scope: deps'
-    commit-message:
-      prefix: 'docs'
       include: 'scope'
