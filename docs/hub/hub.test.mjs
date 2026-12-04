@@ -182,9 +182,6 @@ test('the catalog never derives a value of the core: without a record the core i
   assert.equal(p.tag, null)
   assert.equal(p.repository, null)
   assert.equal(p.shown.repository, 'owner/tool')
-  // a record of generation 1 gives its repository, and no tag
-  const g = model({ tool: { schema: 1, name: 'tool', repository: 'owner/tool', title: 'Tool', tagline: 'Does a thing.' } }).packages[0]
-  assert.deepEqual([g.repository, g.tag], ['owner/tool', null])
 })
 
 // every case of fixtures/display.json, rules 1–6 of display (what's new, the
@@ -204,9 +201,10 @@ test('rules 1–6 of display agree with every case of fixtures/display.json', ()
   for (const n of ['rule-1-simple-lowercase-final-sigma', 'rule-5-changelog-without-url', 'rule-6-tag-without-release']) assert.ok(cases.some((c) => c.name === n), n)
 })
 
-test('forms of records: schema 2 with a profile, generation 1, the rest unreadable', () => {
+test('forms of records: schema 2 with a profile, a newer schema, the rest unreadable', () => {
   assert.equal(recordForm(core()), 'core')
-  assert.equal(recordForm(JSON.parse(readFileSync(new URL('./stubs/describe-failed/catalog/harness/index.json', import.meta.url), 'utf8'))), 'gen1')
+  // schema 1 (hub-kit) is not a record of the tap
+  assert.equal(recordForm({ schema: 1, name: 'tool', repository: 'owner/tool', title: 'Tool', tagline: 'Does a thing.' }), 'invalid')
   assert.equal(recordForm({ schema: 3, profile: 'derived', project: {} }), 'newer')
   assert.equal(recordForm({ schema: '3' }), 'invalid')
   const m = model({ tool: { schema: 2, profile: 'published', project: { name: 'tool' } } })

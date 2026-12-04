@@ -114,15 +114,14 @@ canonical and Open Graph (default `SITE_URL`, else
 
 ### Scenarios
 
-`node docs/hub/scenarios.mjs <name>` builds into `docs/hub/out/<name>/` from
-the stubs in `docs/hub/stubs/` (the states of the records during the move to
-brew-action) and checks its outcome:
+`node docs/hub/scenarios.mjs <name>` builds the site into
+`docs/hub/out/<name>/`, from the working tree or from a set of records in
+`docs/hub/stubs/`, and checks its outcome:
 
 | Scenario | What it shows |
 | --- | --- |
 | `today` | the working tree: the records the first describe wrote |
-| `states` | as-is, mixed and target; mixed and target with neighbours and history |
-| `describe-failed` | a package describe could not read keeps its old record |
+| `states` | three sets of records: `as-is`, every record derived, without neighbours and history; `mixed`, two of them published; `target`, six published; the last two with neighbours and history |
 | `no-neighbours` | records without `neighbors`: no block of a neighbour, no warning, the page builds |
 | `stale` | a release in the tap before its record: the record's slogan, release and neighbours wait |
 | `revoked` | a revoked package: no card, no page |
@@ -169,25 +168,17 @@ card is a rule of brew-action (`https://brew.octolab.org/<name>/`, CONTRACT.md
 rule too, and the cards elsewhere follow with the next publication of each
 project.
 
-## Describe packages again
+## The first filling of the tap
 
-A derived record follows its repository only when `describe` of brew-action
-runs again, once, locally, on a checkout of the tap: after the repository
-changes its description, topics or site, or when the links files of the
-other hubs change. It rewrites the derived records (only the one named with
-`--name`) and the files of history of their current versions; a published
-record is never touched, its project publishes again instead.
+`describe` of brew-action filled the tap once, locally, on a checkout of the
+tap: a derived record and the files of history of every package, with the
+neighbours from the links files that `link --hub` of each hub action writes.
+It is not run again. A record changes when its project publishes: a new
+description, topics, site or neighbour reaches the card with the project's
+next publication (the workflow `Hubs` of the project, `cd.hub.yml`). A
+package whose project does not publish with brew-action keeps its derived
+record as it was filled; its package file still moves with each release.
 
-```sh
-GITHUB_TOKEN=… node <brew-action>/bin/brew-action.mjs describe --hub . --name <name>
-# with the neighbours, from the links files `link --hub` of each hub action writes:
-GITHUB_TOKEN=… node <brew-action>/bin/brew-action.mjs describe --hub . \
-  --links install=<file> --links skills=<file> --links vanity=<file>
-```
-
-Use the brew-action of the `ref:` in `cd.docs.yml`. A run without `--links`
-drops the neighbours a record has: name the links files whenever the records
-have `neighbors`. Check with `node <brew-action>/scripts/catalog-check.mjs .`,
-`node .github/scripts/catalog.mjs check` and `./Taskfile docs scenarios
-today`, then commit the records and the history as an ordinary change, with
-the trailer `Publisher: octomation/brew-action@vX.Y.Z` that `describe` prints.
+The tap does not ask any link of the page whether it answers: not a site, a
+release, a repository or the card of a neighbour. A link is what the record
+says; a neighbour whose card moved is set right by the next publication.

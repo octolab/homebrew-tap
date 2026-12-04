@@ -2,7 +2,7 @@
 //
 //   - the records of the hub, catalog/<name>/index.json, written by brew-action
 //     (`publish` in the workflow of the publisher; `describe` once, locally,
-//     when the hub is filled first) or by brew-action v0.1.0 (generation 1);
+//     when the hub is filled first);
 //   - the files of history, history/<name>/<tag>.json, one per version,
 //     written by the same commands;
 //   - the package files of the hub: Formula/*.rb and Casks/*.rb.
@@ -136,20 +136,18 @@ export function acceptNeighbors(raw, where = 'neighbors') {
 
 // --- records ---------------------------------------------------------------
 
-// The form of a record: the record of the new contract (any profile),
-// the record of generation 1 (hub-kit schema 1, brew-action v0.1.0), or a
-// file the catalog cannot read.
+// The form of a record: the record of the contract (any profile), a record
+// of a newer schema, or a file the catalog cannot read.
 export function recordForm(r) {
   if (!isObj(r)) return 'invalid'
   if (r.schema === 2 && (r.profile === 'published' || r.profile === 'derived') && isObj(r.project)) return 'core'
-  if (r.schema === 1 && typeof r.name === 'string' && 'tagline' in r) return 'gen1'
   // a schema the pinned package does not know yet (CONTRACT.md §7, #Newer):
   // skipped, as catalog-check and describe skip it
   if (Number.isInteger(r.schema) && r.schema > 2) return 'newer'
   return 'invalid'
 }
 
-// The minimal shape a record of the new contract must have for the catalog to
+// The minimal shape a record of the contract must have for the catalog to
 // read it. The full check is the command of brew-action, catalog-check; this one
 // keeps a broken file from breaking the page.
 export function recordProblems(r) {
@@ -163,41 +161,6 @@ export function recordProblems(r) {
   if (r.links?.release != null && !isURL(r.links.release)) out.push('links.release')
   if ('service' in r && !(r.service === null || (isObj(r.service) && (r.service.url === null || SERVICE_URL.test(r.service.url ?? '')) && (r.service.open === null || typeof r.service.open === 'string')))) out.push('service')
   return out
-}
-
-// A record of generation 1 read as the core it stands for: the fields it has
-// in the same sense, null for the rest.
-export function fromGen1(r) {
-  return {
-    form: 'gen1',
-    profile: null,
-    publisher: r.publisher ?? null,
-    repository_id: null,
-    repository: isRepo(r.repository) ? r.repository : null,
-    tag: null,
-    published_at: null,
-    slogan: null,
-    links: { release: null },
-    project: {
-      name: r.name,
-      title: r.title ?? null,
-      about: r.tagline ?? null,
-      description: r.summary ?? null,
-      emoji: r.emoji ?? null,
-      url: isURL(r.site) ? r.site : null,
-      kind: null,
-      theme: null,
-      family: null,
-      status: ['active', 'experimental', 'legacy'].includes(r.status) ? r.status : null,
-      archived: false,
-      fork: false,
-      upstream: null,
-      license: null,
-    },
-    thumb: null,
-    icon: r.icon === 'icon.svg' ? 'icon.svg' : null,
-    channel: {},
-  }
 }
 
 // The channel fields of a record of brew-action, by its contract: everything
@@ -223,7 +186,7 @@ export function loadRecords(root, warn) {
       if (problems.length) { warn(`catalog/${name}/index.json: ${problems.join(', ')} missing or invalid; shown without a record`); continue }
       if (r.project.name !== name) warn(`catalog/${name}/index.json: project.name is ${r.project.name}`)
     }
-    const view = form === 'gen1' ? fromGen1(r) : { form, ...r, links: r.links ?? { release: null }, channel: channelOf(r) }
+    const view = { form, ...r, links: r.links ?? { release: null }, channel: channelOf(r) }
     const has = (f) => existsSync(join(dir, name, f))
     // the media named in the record must lie next to it
     for (const f of ['thumb', 'icon']) if (view[f] && !has(view[f])) { warn(`catalog/${name}: ${view[f]} is named but missing; not shown`); view[f] = null }

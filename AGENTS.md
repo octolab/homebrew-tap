@@ -63,7 +63,9 @@ result.
   repository (description, topics, homepage, README) and publishes again: its
   next release, or its workflow `Hubs` (`cd.hub.yml`) run by hand, which
   publishes the latest release again without a new one. The tap does not
-  follow the repositories by itself. Nothing changes here.
+  follow the repositories by itself, and `describe` is not run again: a
+  package whose project does not publish with brew-action keeps its derived
+  record as the first filling wrote it. Nothing changes here.
 - **A record looks wrong:** read the log of the project's last publication;
   fix the cause at its source and publish again. Never edit the record.
 - **A renamed package:** the project's release writes the new file; record
@@ -94,8 +96,9 @@ node docs/hub/scenarios.mjs all
 actionlint
 ```
 
-`<brew-action>` is a checkout of octomation/brew-action at the tag both
-workflows pin. `catalog-check` needs `cue` v0.18.0 on `PATH` or the network.
+`<brew-action>` is a checkout of octomation/brew-action at the commit that
+`cd.docs.yml` pins in the `ref:` of its checkout (`ref: <sha> # vX.Y.Z`).
+`catalog-check` needs `cue` v0.18.0 on `PATH` or the network.
 Look at the result in light and dark, on a wide and a narrow screen:
 `./Taskfile docs build && ./Taskfile docs serve`, or open
 `docs/dist/index.html` from disk. Keep the ports 17840–17843 free.
@@ -136,6 +139,9 @@ described in [.github/workflows/README.md](.github/workflows/README.md).
 - Facts on the page come from the records (with their neighbours), the files
   of history or the package files; a claim that none of them supports does
   not go on the page.
+- No link of the page is asked whether it answers: not a site, a release, a
+  repository or the card of a neighbour: the tap's CI never depends on the
+  state of another hub or of a project's site.
 - The site has no dependencies. Every `uses:` of the workflows is pinned by a
   commit SHA with its version in a comment (`@<sha> # vX.Y.Z`); Dependabot
   moves both. The `ref:` of the checkout of brew-action in cd.docs.yml moves

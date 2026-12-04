@@ -4,8 +4,9 @@
 // the files of history.
 //
 //   node docs/hub/scenarios.mjs today            the working tree: the first filling of brew-action, with neighbours and history
-//   node docs/hub/scenarios.mjs states           as-is, mixed and target; mixed and target with neighbors and history
-//   node docs/hub/scenarios.mjs describe-failed  describe refused harness: its record of generation 1 next to the new forms
+//   node docs/hub/scenarios.mjs states           three sets of records in docs/hub/stubs/: as-is, every record derived, without
+//                                                neighbours and history; mixed, two published; target, six published; the
+//                                                last two with neighbours and history
 //   node docs/hub/scenarios.mjs no-neighbours    target with every neighbors taken out: no block of a neighbour, the page builds
 //   node docs/hub/scenarios.mjs stale            a release in the tap before its record: the record's slogan, release and neighbours wait
 //   node docs/hub/scenarios.mjs revoked          a package revoked by brew-action: deprecate! "revoked…", no card and no page
@@ -76,13 +77,13 @@ const SCENARIOS = {
       report(state, m)
       const page = html(out(state))
       check(`${state}: every package has a record`, m.packages.every((p) => p.form))
-      // as-is: describe wrote the records, the history came later
+      // as-is: records without their files of history, a warning for each
       const ws = state === 'as-is' ? m.warnings.filter((w) => !/no history\//.test(w)) : m.warnings
       check(`${state}: no warnings${state === 'as-is' ? ' but missing history' : ''}`, !ws.length, ws.join('; '))
       check(`${state}: a page per package`, m.packages.every((p) => html(out(state), `${p.name}/index.html`).includes('ALL WAYS TO INSTALL')))
       if (state === 'mixed') check('mixed: only the new forms, indexit and maintainer published', m.packages.every((p) => p.form === 'core') && m.packages.filter((p) => p.profile === 'published').map((p) => p.name).join() === 'indexit,maintainer')
       if (state === 'target') check('target: products grouped by theme', /id="theme-(agents|knowledge|dev-workflow|productivity)"/.test(page))
-      if (state === 'as-is') check('as-is: no neighbours and no versions before link --hub and the history', m.packages.every((p) => !Object.keys(p.neighbours).length && !p.versions.length))
+      if (state === 'as-is') check('as-is: records without neighbours show no neighbour and no versions', m.packages.every((p) => !Object.keys(p.neighbours).length && !p.versions.length))
       else {
         check(`${state}: every package has its versions, the version of its record among them`, m.packages.every((p) => p.versions.some((h) => h.tag === p.tag)))
         check(`${state}: a page per package lists its versions`, m.packages.every((p) => html(out(state), `${p.name}/index.html`).includes('VERSIONS IN THE TAP')))
@@ -92,15 +93,6 @@ const SCENARIOS = {
         check(`${state}: maintainer shows install, skills and vanity from its record`, Object.keys(mt.neighbours).join() === 'install,skills,vanity')
       }
     }
-  },
-  'describe-failed'() {
-    const m = build({ tap: root, records: join(stubs, 'describe-failed'), out: out('describe-failed'), now: NOW })
-    report('describe-failed', m)
-    const h = m.packages.find((p) => p.name === 'harness')
-    check('describe-failed: harness keeps its record of generation 1, the others are new forms', h.form === 'gen1' && m.packages.filter((p) => p.name !== 'harness').every((p) => p.form === 'core'))
-    check('describe-failed: the page of harness builds from the old form', html(out('describe-failed'), 'harness/index.html').includes('record of generation 1'))
-    check('describe-failed: harness shows the repository of its record, no versions and no neighbours', h.repository === 'lifeosm/harness' && h.tag === null && !h.versions.length && !Object.keys(h.neighbours).length)
-    check('describe-failed: no warnings about records', !m.warnings.some((w) => w.startsWith('catalog/')))
   },
   'no-neighbours'() {
     const tap = tapCopy('target')

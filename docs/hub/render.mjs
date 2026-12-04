@@ -241,7 +241,7 @@ export function renderPackage(p, model) {
   }
   if (n.skills) ways.push(`<div class="way"><h4>Skills for your agent <a class="b nb" href="${esc(n.skills.url)}">octolab/skills</a></h4><p>${n.skills.skills ? `${count(n.skills.skills.length, 'skill')} (${esc(n.skills.skills.join(', '))}): ` : ''}<a href="${esc(n.skills.url)}">the card in the skills catalog</a>.</p></div>`)
   const f = p.file
-  const by = p.form === 'gen1' ? `${esc(p.publisher)} · record of generation 1` : p.profile === 'derived' ? `${esc(p.publisher)} · described by the hub` : p.profile === 'published' ? `${esc(p.publisher)} · published with the release` : 'no record yet'
+  const by = p.profile === 'derived' ? `${esc(p.publisher)} · described by the hub` : p.profile === 'published' ? `${esc(p.publisher)} · published with the release` : 'no record yet'
   const art = p.thumb ? `<img src="./thumb.png" alt="">` : esc(p.emoji ?? p.shown.title[0].toUpperCase())
   const h = `<p class="eyebrow"><a href="../index.html">← octolab/tap</a> / ${p.package.toUpperCase()}</p>
   <div class="pkg-top"><div><div class="head">${mark(p, 64, ctx)}<div><h1 class="pkg-title">${esc(p.shown.title)}</h1><span class="ver">v${esc(p.version)}${p.current ? '' : ` (record of ${esc(p.tag)})`} · ${fmt(p.date)}${p.notes ? ` · <a href="${esc(p.notes)}">release notes</a>` : ''}${p.release ? ` · <a href="${esc(p.release)}">GitHub release</a>` : ''}${p.url ? ` · <a href="${esc(p.url)}">${host(p.url)}</a>` : ''}</span></div></div>

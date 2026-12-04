@@ -2,7 +2,7 @@
 
 | Workflow | Name | Runs on | Does |
 | --- | --- | --- | --- |
-| [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `Formula/`, `Casks/`, `docs/`, scripts, settings), manual | Check the records and the package files, build the site, deploy it to Pages from main, smoke-test it, check the links |
+| [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `Formula/`, `Casks/`, `docs/`, scripts, settings), manual | Check the records and the package files, build the site, deploy it to Pages from main, smoke-test it |
 | ci.\<formula\> | Continuous integration (\<formula\>) | push to main (the Formula), weekly, manual | Install the Formula on macOS and compare its version with the latest release |
 | [runs](#runs) | Workflow runs cleanup | monthly, manual | Delete completed runs, with a dry run |
 
@@ -45,8 +45,7 @@ flowchart LR
   pages --> build[build: records with their neighbours, history, package files] --> deploy{main, not a PR?}
   deploy -- yes --> site[(GitHub Pages)] --> smoke[smoke test: page, stylesheet, og:image, 404, each card at the tap's version, http→https, default domain redirect]
   deploy -- no --> skip([artifact only])
-  links[links: sites, releases, notes, neighbours, repositories of the records] --> notify[notify]
-  smoke --> notify
+  smoke --> notify[notify]
 ```
 
 - A record that the command of brew-action rejects stops the build: the
@@ -63,9 +62,10 @@ flowchart LR
   the newest. A pull request waits in a group of its own, `pages-<ref>`, and
   is cancelled by its next push, so it never takes the place of a waiting
   build of main.
-- The links job fails on a site, release, note, card of a neighbour or
-  repository that does not answer twice, 5 seconds apart; it asks four at a
-  time. It never blocks the deployment; its failure reaches the notification.
+- No link of the page is asked whether it answers: not a site, a release, a
+  release note, a repository or the card of a neighbour. A neighbour's card
+  is the address its record names; the tap does not depend on the state of
+  another hub.
 - PRs build a preview artifact and get no notification.
 
 ### Set up GitHub
@@ -104,6 +104,5 @@ first: it deletes nothing.
 node <brew-action>/scripts/catalog-check.mjs .
 node --test --test-concurrency=1 'docs/hub/*.test.mjs' '.github/scripts/*.test.mjs'
 node .github/scripts/catalog.mjs check
-node .github/scripts/catalog.mjs links
 actionlint
 ```

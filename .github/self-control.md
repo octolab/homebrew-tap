@@ -15,15 +15,23 @@ is proven or moved into an issue.
   the hubs the project publishes to, and its page on brew.octolab.org shows
   those blocks and the version at the top of "Versions in the tap".
 
-### The links to the cards of install
+### The cards of install
 
-- [ ] **After octolab/install deploys its new site**: the job "Checking
-  links" of `cd.docs` is green, that is
+- [ ] **After octolab/install deploys its new site**:
   `https://install.octolab.org/catalog/{indexit,maintainer,pulse,reminders}/`
-  answer 200 (they are 404 until then and keep the job red). If install
-  moved its cards elsewhere, describe the packages again with its new links
-  file (docs/README.md, "Describe packages again"). Then merge the waiting
-  updates of Dependabot, red only because of this job.
+  answer 200 (they are 404 until then). The tap does not check them: the
+  records name those addresses, and a card that moved elsewhere reaches the
+  tap with the next publication of its project. If one still answers 404
+  after its project published to install, say so to the owner of install.
+
+### The waiting updates of Dependabot
+
+- [ ] **Once `cd.docs.yml` on `main` has no job "Checking links"**: the
+  pull requests #13 (`rtCamp/action-slack-notify`) and #18
+  (`actions/setup-node`) were red only because of that job. Let Dependabot
+  rebase them (a comment `@dependabot rebase` where it does not by itself),
+  then review and merge them. Proven when both are merged and the build of
+  `main` after them is green.
 
 ## Checks by occasion
 
