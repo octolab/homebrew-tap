@@ -1,123 +1,104 @@
 # Agent guide
 
 This repository is the Homebrew tap `octolab/tap` and the catalog of what it
-holds, published at [brew.octolab.org](https://brew.octolab.org/). The catalog
-is one page: what each package does, the version the tap installs, and links
-to the project's own site, its release notes and its repository.
+holds, published at [brew.octolab.org](https://brew.octolab.org/): one card
+per package, with what it does, the version the tap installs, the ways to
+install it and links to the project. How the site and its workflows work is
+in [docs/README.md](docs/README.md).
 
 ## What writes what
 
 | Path | Written by | Notes |
 | --- | --- | --- |
 | `Formula/*.rb`, `Casks/*.rb` | the release workflow of each project | GoReleaser or the project's own script, with a token of the GitHub App "OctoLab Releaser". Never edit them by hand: the next release overwrites them |
+| `catalog/<name>/index.json`, `thumb.png`, `icon.svg` | [brew-action](https://github.com/octomation/brew-action) | `publish` with each release of a project that uses it, its neighbours in the field `neighbors`; `describe` once, locally, when the tap was filled first. Never edit them by hand: the next publication rewrites them |
+| `history/<name>/<tag>.json` | brew-action | One file per version of a package: `publish` writes the file of its version in the same commit as the record; the first filling wrote the versions the tap already had. Never edit them by hand |
 | `cask_renames.json` | by hand | Homebrew's record of renamed Casks, such as `susi` → `sushi` |
-| `docs/catalog.json` | by hand | One entry per package: how the catalog presents it. Changes only when a package joins, leaves or is described anew |
-| `docs/public/icons/` | by hand | The icon of each entry |
-| `README.md` | by hand, except its catalog block | The block between `<!-- catalog:begin … -->` and `<!-- catalog:end -->` is generated from `docs/catalog.json` |
-| `docs/` | by hand | The Nextra site; see [docs/README.md](docs/README.md) |
-| `.github/scripts/` | by hand | `catalog.mjs` checks the catalog and writes the README block; `site.mjs` checks Pages and the deployed site |
+| `docs/hub/` | by hand | The build of the site: `model.mjs` reads the records with their neighbours, the files of history and the package files; `render.mjs` writes the pages; `build.mjs` runs it |
+| `docs/catalog.mjs` | by hand | The parser of the package files: version, platforms, binaries, app, service block, the sign of revocation |
+| `docs/public/`, `docs/scripts/og.html` | by hand | The icon of the site and its social preview |
+| `.github/scripts/` | by hand | `catalog.mjs` checks the package files and lists the packages; `site.mjs` checks Pages, the deployed site and the workflows |
 
-The version, the platforms, the binaries, the app of a Cask, the service and
-the date of the last update are **not** in `docs/catalog.json`: the site reads
-them from the Formula or the Cask at build time, and the date from the last
-commit that changed the file. A release that rewrites a Formula or a Cask
-pushes to `main`, which runs [cd.docs](.github/workflows/cd.docs.yml) and
-rebuilds the site. A new version therefore needs nothing here; a new package
-does.
+The values a card shows come from the record of the package (its title,
+slogan, description, site, theme, status, icon, release, and the neighbours:
+install script, Go module, skills, release note) and from its package file
+(the version, the platforms, the binaries, the service); the page of a package
+lists its versions from `history/`. The site never derives a value of a
+record, never calls the GitHub API and reads no other hub; when a field is
+`null` it shows what the package file says instead. A release that rewrites a
+Formula or a Cask, or publishes a record, pushes to `main`, which runs
+[cd.docs](.github/workflows/cd.docs.yml) and rebuilds the site. Nothing here
+changes by hand for a new version or a new package, except the social
+preview of a new product (below).
 
 ## Add a package
 
-For now a package joins the catalog by hand. Its Formula or Cask arrives first,
-with the first stable release of the project; the entry follows it.
+Nothing to do. The Formula or the Cask arrives with the first stable release
+of the project, and the build shows it under "Just published" by what its
+package file says, until the project publishes its record with brew-action.
 
-1. **Notice it.** `node .github/scripts/catalog.mjs check` fails with
-   `Formula/<name>.rb: not in docs/catalog.json`. The same check stops
-   `cd.docs` on the push of the release, so the site stays as it was and the
-   failure is notified until the entry is added. Nothing else breaks: the
-   package installs from the tap already.
-2. **Read the project.** Take the facts from the project's own site and its
-   `AGENTS.md`, not from memory: the slogan, a one-line description, the
-   address of a local service, the URL pattern of its release notes. Open each
-   URL you are going to write.
-3. **Add the icon** to `docs/public/icons/<name>.svg`: the project's own
-   `docs/public/icon.svg` when it has a site, otherwise an emoji from
-   [Noto Emoji](https://github.com/googlefonts/noto-emoji) (`2D/svg/emoji_u<codepoint>.svg`),
-   without its XML prolog and generator comment, with an attribution comment
-   right after the `<svg>` tag, as the other icons have. An icon may be shared
-   by several entries, as `wrench.svg` is.
-4. **Add the entry** to `items` in `docs/catalog.json`. The order of `items`
-   is the order on the page and in the README: products first, by how much
-   they are used, then the rest. Fields:
+A project that wants its card to say what it says at its own release
+connects brew-action with its skill (see
+[docs/README.md](docs/README.md#a-project-joins-the-tap)); the owner of the
+organization adds the project to the variable `PUB_BREW`. That is the
+project's work and the owner's, not a change here.
 
-   | Field | Required | Meaning |
-   | --- | --- | --- |
-   | `name` | yes | The file name without `.rb`: the token in `octolab/tap/<name>` |
-   | `kind` | yes | `formula` for `Formula/`, `cask` for `Casks/` |
-   | `group` | yes | The `id` of a group in `groups`: `products` for a project in active development with its own site, `more` for forks, templates and earlier projects |
-   | `icon` | yes | The path under `docs/public/`, e.g. `icons/pulse.svg` |
-   | `title` | yes | The name as the project writes it, e.g. `Sushi` |
-   | `tagline` | yes | The project's own slogan, one short sentence ending with a period |
-   | `summary` | yes | One or two sentences on what the user gets, in user terms |
-   | `site` | yes | The project's site, `https://` with a trailing slash; the repository when there is no site that answers |
-   | `status` | yes | `active`, `template`, `legacy` (an earlier project), `fork`, `archived` (an archived fork) |
-   | `changelog` | no | The URL of a release note with `{version}` in place of the version without `v`, e.g. `https://pulse.octolab.org/changelog/v{version}/`; without it, the version links to the GitHub release |
-   | `local` | when the Formula has a `service` block | The address the Formula's service listens on, `http://<name>.localhost:<port>/` |
-   | `open` | when the plain address shows no data | The command that opens the service instead of a link, e.g. `maintainer service open`: maintainer serves its data only at an address with a random label |
-   | `upstream` | for a fork | `owner/name` of the original repository |
+`node .github/scripts/catalog.mjs check` stops the build on a file of
+`history/` that does not match its record or `#Version` of brew-action, and on a package file
+that does not download from GitHub releases, which brew-action cannot follow
+to a repository; extend `repository()` in `docs/catalog.mjs` first, with a test
+in `.github/scripts/catalog.test.mjs`. A Cask that needs a macOS release
+missing from the `MACOS` table shows the release by name ("macOS Golden Gate
+or later") until its number is added there.
 
-   Write in English, as the project's site does; no promises of unreleased
-   behavior, no development history.
-5. **Regenerate and check**, from the repository root:
-
-   ```sh
-   node .github/scripts/catalog.mjs readme --write
-   node .github/scripts/catalog.mjs check
-   node .github/scripts/catalog.mjs links
-   node --test .github/scripts/*.test.mjs
-   ```
-
-   `links` asks every site, release note and repository of the catalog over
-   the network; the others are offline.
-6. **Look at it.** Run the site and open it, in light and dark, on a wide
-   and a narrow screen. The catalog is read once when the server starts:
-   restart `docs dev` after you change `docs/catalog.json` or a Formula.
-
-   ```sh
-   ./Taskfile docs npm ci
-   ./Taskfile docs dev
-   ```
-
-   `catalog.mjs check` also stops on a download outside GitHub releases,
-   which the parser of `docs/catalog.mjs` cannot link yet: extend it first,
-   with a test in `.github/scripts/catalog.test.mjs`. A Cask that needs a
-   macOS release missing from the `MACOS` table shows the release by name
-   ("macOS Golden Gate or later") until its number is added there.
-
-7. **A new product** also goes on the social preview: `docs/scripts/og.html`
-   shows the products of the `products` group by hand. Add or replace its
-   card, render `docs/public/og.png` again (see
-   [docs/README.md](docs/README.md#social-preview-image)) and look at the result.
-   The other texts of the page name no package by hand: the first screen
-   lists the products from the catalog, and the descriptions in
-   `docs/content/index.mdx` and `docs/app/layout.jsx` stay general. Keep them
-   so.
-8. **Hand it over.** The maintainer commits: stage the change and give one
-   message, `docs(catalog): add <name>`.
+A new product goes on the social preview by hand: `docs/scripts/og.html`
+shows the products with a card each. Add or replace its card, render
+`docs/public/og.png` again (see
+[docs/README.md](docs/README.md#social-preview-image)) and look at the
+result.
 
 ## Change or remove a package
 
-- **A new description, a new site:** change the entry, then steps 5, 6 and 8
-  (`docs(catalog): update <name>`).
-- **A product stops being developed:** move it to the group `more`, set its
-  `status`, and take it off `og.html`. `archived` is for a repository that
-  GitHub shows as archived; a fork whose description only says so stays
-  `fork`, and its summary says what the description says.
+- **A new description, a new site, a new theme:** the project changes its
+  repository (description, topics, homepage, README) and publishes again: its
+  next release, or its workflow `Hubs` (`cd.hub.yml`) run by hand, which
+  publishes the latest release again without a new one. The tap does not
+  follow the repositories by itself. Nothing changes here.
+- **A record looks wrong:** read the log of the project's last publication;
+  fix the cause at its source and publish again. Never edit the record.
 - **A renamed package:** the project's release writes the new file; record
   the old name in `cask_renames.json` or `formula_renames.json` for Homebrew,
-  rename the entry and its icon, and delete the old file in the same commit.
-- **A removed package:** delete its file, its entry and an icon nobody else
-  uses, in one commit. Homebrew users keep what they installed;
-  `tap_migrations.json` can point them elsewhere.
+  and delete the old file, its `catalog/<old name>/` and `history/<old name>/`
+  in the same commit. The next publication writes the record of the new name.
+- **A revoked package:** the owner asks an agent to run the `revoke` script
+  of the brew-action skill. It takes the name out of `PUB_BREW`, deletes
+  `catalog/<name>/` and `history/<name>/` and marks the package file with
+  `deprecate!` or `disable!` `because: "revoked: <reason>"`, in one commit
+  that names the reason. The site no longer shows the package; Homebrew tells
+  those who installed it.
+- **A removed package:** delete its file, its `catalog/<name>/` and
+  `history/<name>/` in one commit; `catalog.mjs check` fails on a record
+  without its package file.
+  Homebrew users keep what they installed; `tap_migrations.json` can point
+  them elsewhere.
+
+## Check a change
+
+From the repository root:
+
+```sh
+node <brew-action>/scripts/catalog-check.mjs .
+node .github/scripts/catalog.mjs check
+node --test --test-concurrency=1 'docs/hub/*.test.mjs' '.github/scripts/*.test.mjs'
+node docs/hub/scenarios.mjs all
+actionlint
+```
+
+`<brew-action>` is a checkout of octomation/brew-action at the tag both
+workflows pin. `catalog-check` needs `cue` v0.18.0 on `PATH` or the network.
+Look at the result in light and dark, on a wide and a narrow screen:
+`./Taskfile docs build && ./Taskfile docs serve`, or open
+`docs/dist/index.html` from disk. Keep the ports 17840–17843 free.
 
 ## After a release of a project
 
@@ -131,6 +112,9 @@ then `gh workflow run cd.docs.yml -f reason="catch up"`. To check:
 gh run list -R octolab/homebrew-tap -w cd.docs.yml -L 1
 node .github/scripts/site.mjs doctor
 ```
+
+`doctor` also prints whether GitHub requires actions pinned by a commit SHA,
+as `.github/settings.json` declares, and the command that turns it on.
 
 ## Pages and HTTPS
 
@@ -149,7 +133,11 @@ described in [.github/workflows/README.md](.github/workflows/README.md).
 
 - The agent prepares a change in full and hands over its commit message; the
   maintainer reviews, commits and pushes.
-- Facts on the page come from the tap or from the project's site; a claim
-  that neither supports does not go on the page.
-- Dependencies of the site follow octomation/pulse and octopot/indexit; see
-  [docs/README.md](docs/README.md#dependencies).
+- Facts on the page come from the records (with their neighbours), the files
+  of history or the package files; a claim that none of them supports does
+  not go on the page.
+- The site has no dependencies. Every `uses:` of the workflows is pinned by a
+  commit SHA with its version in a comment (`@<sha> # vX.Y.Z`); Dependabot
+  moves both. The `ref:` of the checkout of brew-action in cd.docs.yml moves
+  by hand with each release of brew-action (see
+  [.github/workflows/README.md](.github/workflows/README.md)).

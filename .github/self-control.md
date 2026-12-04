@@ -7,36 +7,37 @@ is proven or moved into an issue.
 
 ## Watch
 
-### Dependencies of the site
+### The first filling and the first publication
 
-- [ ] **On the first Nextra release after 4.6.1** (shuding/nextra#4990): move
-  the `nextra-theme-docs` override in `docs/package.json` to zod 4.6.6 or
-  later, or drop it, and drop the katex and minimatch overrides its own
-  ranges cover. Proven when `npm audit` in `docs/` is clean and the site
-  builds.
+- [ ] **After the first filling is committed** (`describe` of brew-action,
+  once, locally, with the links files of the other hubs): every package has
+  a record and `history/<name>/<tag of the record>.json`;
+  `node <brew-action>/scripts/catalog-check.mjs .` prints `OK`, and
+  `node docs/hub/build.mjs --out /tmp/tap` prints no warning `no history/…`.
+- [ ] **After the first publication of a project with brew-action v0.2.x**:
+  its commit changes `catalog/<name>/index.json` and adds
+  `history/<name>/<tag>.json` at once, the record carries `neighbors` for
+  the hubs the project publishes to, and its page on brew.octolab.org shows
+  those blocks and the version at the top of "Versions in the tap".
 
-Overrides in `docs/package.json`:
+### SHA pinning on GitHub
 
-| Package | Override | Why |
-| --- | --- | --- |
-| katex | `^0.18.2` | advisories below 0.18.2; Nextra and mermaid ask for 0.16 |
-| minimatch | `^11.0.1` | advisories below 11.0.1; Nextra → ts-morph asks for 10 |
-| zod | `4.1.12` under `nextra-theme-docs` | **kept vulnerable on purpose**: newer zod breaks Nextra 4.6.1 (shuding/nextra#5036). It validates the repository's own config at build time only; the alert (GHSA-mrhx-c7xc-m3w5) is dismissed as a tolerable risk |
-| @xmldom/xmldom | `^0.9.12` under `speech-rule-engine@4.1.4` | advisories of the version speech-rule-engine asks for |
+- [ ] **After the pinned workflows are on main**: turn on
+  `sha_pinning_required` (docs/README.md, "Turning it on") and run
+  `node .github/scripts/site.mjs doctor`: it prints "SHA pinning of actions
+  is required". Then the next build of docs is green: a `uses:` pinned by a
+  tag would fail it.
 
 ## Checks by occasion
 
 Not open work: what to check each time the occasion comes.
 
-### After Dependabot fails or a security alert opens
+### A publication of a project failed in the tap
 
-A security update of a transitive dependency of `docs/` fails with
-`security_update_not_possible` when its parent pins an older range.
+The record and its file of history stay as the last good publication wrote
+them, and the site keeps showing them.
 
-- [ ] **Lift it with `overrides`** in `docs/package.json`, then `npm install`
-  and `npm audit` in `docs/`, and build the site. Proven when `npm ls <name>`
-  shows the patched version and the site builds; add a row to the table of
-  overrides above.
-- [ ] **When an override cannot be lifted** (the site breaks), dismiss the
-  alert as a tolerable risk with the reason and the upstream issue, and say
-  so in the table.
+- [ ] **Read the log** of the job `brew` of the project's `cd.hub.yml` and
+  fix the cause at its source: the repository, its release or `PUB_BREW`;
+  then run `Hubs` of the project by hand with the same tag. Proven when its
+  card shows the version.
