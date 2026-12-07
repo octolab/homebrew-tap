@@ -21,9 +21,9 @@ scripts at a `ref:` pinned the same way (`ref: <sha> # vX.Y.Z`), which moves
 by hand with each release of brew-action. Every workflow declares its permissions, and the
 repository's default token is read-only.
 
-The checks of godownloader, goimports, golangci-lint and sparkle are off:
-those Formulae stay at their last release. `.github/settings.json` records
-that, so `node .github/scripts/site.mjs doctor` does not report them.
+The check of sparkle is off: that Formula stays at its last release.
+`.github/settings.json` records that, so `node .github/scripts/site.mjs
+doctor` does not report it.
 
 ```mermaid
 flowchart LR

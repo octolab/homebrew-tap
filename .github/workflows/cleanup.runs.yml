@@ -11,9 +11,6 @@ on:
         type: choice
         options:
           - All
-          - Continuous integration (godownloader)
-          - Continuous integration (goimports)
-          - Continuous integration (golangci-lint)
           - Continuous integration (maintainer)
           - Continuous integration (sparkle)
           - Documentation delivery

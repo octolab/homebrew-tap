@@ -1,0 +1,4 @@
+{
+  "goimports": "homebrew/core",
+  "golangci-lint": "homebrew/core"
+}

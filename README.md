@@ -14,9 +14,9 @@ brew install --formula octolab/tap/<name>   # a command line or a local service
 brew install --cask octolab/tap/<name>      # a macOS app
 ```
 
-Always name the tap: some names here also belong to packages of Homebrew
-itself, such as `golangci-lint`. Formulae support macOS and Linux on arm64 and
-x86_64; a cask states its own requirements.
+Always name the tap: a name here may also belong to a package of Homebrew
+itself. Formulae support macOS and Linux on arm64 and x86_64; a cask states
+its own requirements.
 
 As an alternative, you can use [Shell scripts](https://install.octolab.org/) for installation.
 
