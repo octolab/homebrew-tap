@@ -2,7 +2,7 @@
 
 | Workflow | Name | Runs on | Does |
 | --- | --- | --- | --- |
-| [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `Formula/`, `Casks/`, `docs/`, scripts, settings), manual | Check the records and the package files, build the site, deploy it to Pages from main, smoke-test it |
+| [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `hugs.json`, `Formula/`, `Casks/`, scripts, settings), manual | Check the package files, the records and the showcase, build the site with Hugs, deploy it to Pages from main, smoke-test it |
 | ci.\<formula\> | Continuous integration (\<formula\>) | push to main (the Formula), weekly, manual | Install the Formula on macOS and compare its version with the latest release |
 | [runs](#runs) | Workflow runs cleanup | monthly, manual | Delete completed runs, with a dry run |
 
@@ -15,10 +15,10 @@ Every `uses:` is pinned by the commit SHA of its release with the version in
 a comment, `@<sha> # vX.Y.Z`, and `.github/settings.json` declares
 `actions.sha_pinning_required: true`; a test of `.github/scripts/site.test.mjs`
 fails on a `uses:` pinned otherwise. Dependabot checks the `github-actions`
-ecosystem weekly and moves the SHA with its comment. brew-action is not run
-with `uses:` here: the build checks out its scripts at a `ref:` pinned the
-same way (`ref: <sha> # vX.Y.Z`), which moves by hand with
-each release of brew-action. Every workflow declares its permissions, and the
+ecosystem weekly and moves the SHA with its comment, `octolab/hugs`
+included. brew-action is not run with `uses:` here: the build checks out its
+scripts at a `ref:` pinned the same way (`ref: <sha> # vX.Y.Z`), which moves
+by hand with each release of brew-action. Every workflow declares its permissions, and the
 repository's default token is read-only.
 
 The checks of godownloader, goimports, golangci-lint and sparkle are off:
@@ -36,24 +36,33 @@ flowchart LR
 
 ## docs
 
-[cd.docs.yml](cd.docs.yml) builds the site from `catalog/`, `history/` and
-the package files, offline, and deploys it to GitHub Pages.
+[cd.docs.yml](cd.docs.yml) checks the tap and builds its site with Hugs
+(`uses: octolab/hugs@<sha>`) from `hugs.json`, `catalog/` and `history/`,
+offline, and deploys it to GitHub Pages.
 
 ```mermaid
 flowchart LR
-  records[catalog-check of brew-action] --> tests[tests, package files] --> pages[Pages URL and settings]
-  pages --> build[build: records with their neighbours, history, package files] --> deploy{main, not a PR?}
-  deploy -- yes --> site[(GitHub Pages)] --> smoke[smoke test: page, stylesheet, og:image, 404, each card at the tap's version, http→https, default domain redirect]
+  tests[tests, package files] --> records[catalog-check of brew-action] --> check[check of Hugs] --> pages[Pages URL, settings and hugs.json]
+  pages --> build[build of Hugs, with its manifest] --> built[the folder against the manifest and the tap] --> deploy{main, not a PR?}
+  deploy -- yes --> site[(GitHub Pages)] --> smoke[smoke test: every file of the manifest, each package at the tap's version, 404, http→https, default domain redirect]
   deploy -- no --> skip([artifact only])
   smoke --> notify[notify]
 ```
 
-- A record that the command of brew-action rejects stops the build: the
-  previous deployment stays online. Since brew-action v0.2.3 so does a
-  package file without a card, and a card behind its package file.
-- The neighbours of a package come from the field `neighbors` of its record
-  only; no other hub is asked. A revoked package (`disable!` or `deprecate!`
-  `because: "revoked…"`) is not shown and the smoke test does not look for it.
+- A package file that the tap's check rejects, a record that the command of
+  brew-action rejects, or a showcase that the check of Hugs rejects stops the
+  build: the previous deployment stays online. So does a package file
+  without a card, and a card behind its package file.
+- The commands of a card and the addresses of its neighbours are Hugs's: the
+  rule of the type `brew`, `hugs.json` and the lock of the family it
+  carries; no other showcase is asked. A revoked package (`disable!` or
+  `deprecate!` `because: "revoked…"`) is not shown and neither check looks
+  for it.
+- The build writes a manifest, the SHA-256 of every file by its address.
+  The build job holds the folder to it before the upload and passes it to
+  the deploy job as an output; the smoke test fetches every file of it
+  (but `CNAME` and dotfiles) until the deployment serves that build, and
+  holds an unknown address to the `404.html` of the build.
 - `Check the Pages settings` reads the Pages configuration with the workflow
   token (`pages: read`) and fails when the source, the domain or Enforce HTTPS
   differ from `.github/settings.json`. After the deployment, the smoke test
@@ -63,9 +72,9 @@ flowchart LR
   is cancelled by its next push, so it never takes the place of a waiting
   build of main.
 - No link of the page is asked whether it answers: not a site, a release, a
-  release note, a repository or the card of a neighbour. A neighbour's card
-  is the address its record names; the tap does not depend on the state of
-  another hub.
+  release note, a repository or the card of a neighbour. Hugs composes the
+  address of a neighbour's card from the lock of the family; the tap does
+  not depend on the state of another showcase.
 - PRs build a preview artifact and get no notification.
 
 ### Set up GitHub
@@ -101,8 +110,9 @@ first: it deletes nothing.
 ## Local checks
 
 ```sh
-node <brew-action>/scripts/catalog-check.mjs .
-node --test --test-concurrency=1 'docs/hub/*.test.mjs' '.github/scripts/*.test.mjs'
 node .github/scripts/catalog.mjs check
+node <brew-action>/scripts/catalog-check.mjs .
+node <hugs>/hub/hugs.mjs check --root . --repository octolab/homebrew-tap
+node --test --test-concurrency=1 '.github/scripts/*.test.mjs'
 actionlint
 ```

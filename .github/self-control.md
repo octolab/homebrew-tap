@@ -19,10 +19,10 @@ is proven or moved into an issue.
 
 - [ ] **After octolab/install deploys its new site**:
   `https://install.octolab.org/catalog/{indexit,maintainer,pulse,reminders}/`
-  answer 200 (they are 404 until then). The tap does not check them: the
-  records name those addresses, and a card that moved elsewhere reaches the
-  tap with the next publication of its project. If one still answers 404
-  after its project published to install, say so to the owner of install.
+  answer 200 (they are 404 until then). The tap does not check them: a
+  record names the showcase of a neighbour, and Hugs builds the address
+  from it when it draws the page. If one still answers 404 after its
+  project published to install, say so to the owner of install.
 
 ### The waiting updates of Dependabot
 
