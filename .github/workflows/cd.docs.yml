@@ -1,11 +1,10 @@
 name: Documentation delivery
 
-# The site of the tap, built from the records catalog/<name>/index.json and
-# the files of history history/<name>/<tag>.json that octomation/brew-action
-# writes, and from the package files (docs/README.md). The neighbours come
-# only from the field neighbors of each record: no index of another hub is
-# read and nothing is sent to the other hubs. The lines marked "# hub:" are
-# the tap's own.
+# The site of the tap, built by Hugs (octolab/hugs) from hugs.json, the cards
+# catalog/<name>/index.json and the files of history history/<name>/<tag>.json
+# that octomation/brew-action writes. The sites of the neighbours come from
+# the lock of the family that Hugs carries: no other showcase is read and
+# nothing is sent to them. The lines marked "# hub:" are the tap's own.
 on:
   pull_request:
 
@@ -22,8 +21,8 @@ on:
       - 'Casks/**'
       - 'Formula/**'
       - 'catalog/**'
-      - 'docs/**'
       - 'history/**'
+      - 'hugs.json'
 
   workflow_dispatch:
     inputs:
@@ -53,6 +52,7 @@ jobs:
       pages: read
     outputs:
       sha: ${{ steps.checkout.outputs.sha }}
+      manifest: ${{ steps.manifest.outputs.manifest }}
 
     steps:
       - name: Checkout the repository
@@ -66,32 +66,38 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: octomation/brew-action
-          ref: 9c5fafacda305be013d821426d9347547484df3f # v0.2.3
+          ref: 97bdb2dfe81ca0dd63141fb318390573c84e35a9 # v0.2.4
           path: .brew-action
           persist-credentials: false
       - name: Set up Node.js environment
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.3
-      # the records against the schema of the pinned package, the files next
-      # to each (CONTRACT.md 7). cue v0.18.0 is the one on PATH when it is
-      # that version, else it is downloaded and checked by its sha256:
-      # nothing else to install
-      - name: Check the records
-        run: node .brew-action/scripts/catalog-check.mjs .
-      # hub: the catalog's own build: the site from the records, the files of
-      # history and the package files
+      # hub: the tap's own checks of its package files
       - name: Test the scripts
-        run: node --test --test-concurrency=1 'docs/hub/*.test.mjs' '.github/scripts/*.test.mjs'
-      # every package file downloads from GitHub releases, every record has its package
+        run: node --test --test-concurrency=1 '.github/scripts/*.test.mjs'
+      # every package file downloads from GitHub releases, every card has its package
       - name: Check the package files
         run: node .github/scripts/catalog.mjs check
+      # the cards and the files of history against the package files and
+      # #BrewRecord of the pinned brew-action: the files next to each card, no
+      # package file without its card, no card behind its package file. cue
+      # v0.18.0 is the one on PATH when it is that version, else it is
+      # downloaded and checked by its sha256: nothing else to install
+      - name: Check the records
+        run: node .brew-action/scripts/catalog-check.mjs .
+      # hugs.json, the layout and every record against contract 1 of Hugs
+      - name: Check the showcase
+        uses: octolab/hugs@0bdfa3a972252ca5997881c3bacbfdb829b49253 # v0.1.0
+        with:
+          command: check
+          root: .
       - name: Set up GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      # the build bakes the origin in: refuse a domain that
-      # .github/settings.json does not expect
+      # the build bakes the site of hugs.json in: refuse a domain that
+      # .github/settings.json and hugs.json do not expect
       - name: Check the Pages domain
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -103,17 +109,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/site.mjs settings
-      - name: Resolve the preview URL
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
-        run: node .github/scripts/site.mjs site-env >> "$GITHUB_ENV"
-      # offline: the records, their neighbors and the files of history only
+      # offline: hugs.json, the cards and the files of history, the sites of
+      # the neighbours from the lock of Hugs; the SHA-256 of every file it
+      # writes goes to the manifest
       - name: Build the site
+        uses: octolab/hugs@0bdfa3a972252ca5997881c3bacbfdb829b49253 # v0.1.0
+        with:
+          command: build
+          root: .
+          out: _site
+          manifest: ${{ runner.temp }}/site.manifest.json
+      # hub: the folder is the build of the manifest, and its index shows
+      # every package file of the tap at its version, with its page
+      - name: Check the build
+        id: manifest
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url || env.SITE_URL }}
-        run: node docs/hub/build.mjs --out docs/dist --site "${SITE_URL}"
+          MANIFEST: ${{ runner.temp }}/site.manifest.json
+        run: |
+          node .github/scripts/site.mjs built _site "${MANIFEST}"
+          echo "manifest=$(jq -c . "${MANIFEST}")" >> "$GITHUB_OUTPUT"
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: { path: docs/dist }
+        with: { path: _site }
 
   deploy:
     name: Deploying
@@ -133,8 +150,8 @@ jobs:
       - name: Deploy it to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      # the commit the site was built from: the smoke test compares the page
-      # with its package files
+      # the commit the site was built from: the smoke test compares the site
+      # with its package files and with the manifest of the build
       - name: Checkout the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,7 +165,10 @@ jobs:
       - name: Smoke-test the site
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: node .github/scripts/site.mjs smoke "${PAGE_URL}"
+          MANIFEST: ${{ needs.build.outputs.manifest }}
+        run: |
+          printf '%s' "${MANIFEST}" > "${RUNNER_TEMP}/site.manifest.json"
+          node .github/scripts/site.mjs smoke "${PAGE_URL}" --manifest "${RUNNER_TEMP}/site.manifest.json"
 
   notify:
     name: Notifying

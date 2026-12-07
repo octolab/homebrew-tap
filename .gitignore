@@ -3,3 +3,6 @@
 .claude
 .codex
 .mcp.json
+# the site Hugs builds
+/_site/
+/_site.manifest.json

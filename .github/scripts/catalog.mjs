@@ -1,62 +1,99 @@
 #!/usr/bin/env node
-// The catalog of the tap, from the command line. Zero dependencies: Node and git.
+// The package files of the tap, from the command line. Zero dependencies: Node and git.
 //
-//   catalog.mjs check    (offline: the package files, the cards and the files of history agree; a card behind its package is a warning here, a refusal of brew-action's check)
-//   catalog.mjs list     (the packages as the site shows them, one per line)
+//   catalog.mjs check    (offline: every package file has a version and downloads from GitHub releases; every card has its package file)
+//   catalog.mjs list     (the packages of the tap, one per line)
 //
-// The records catalog/<name>/index.json are checked against the schema of
-// brew-action by its own command (CONTRACT.md §7), not here:
+// The cards catalog/<name>/index.json and the files of history are checked
+// against the package files by the command of brew-action:
 //   node <brew-action>/scripts/catalog-check.mjs .
-// This script checks what that command leaves to the tap: its package files.
+// and against the contract of Hugs by its check. This script checks what
+// those leave to the tap: its package files.
 // Run it from anywhere inside the repository; it works on the repository root.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { scanTap } from '../../docs/catalog.mjs'
-import { buildModel } from '../../docs/hub/model.mjs'
 
-const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
+export const TAP = 'octolab/tap'
+export const KINDS = { formula: 'Formula', cask: 'Casks' }
 
-// Errors stop the build; warnings are printed and pass (a stale record waits
-// for the next publication of its project, a package without a record for its
-// first one). A revoked package is hidden by the site and checked here
-// only for leftovers: its record and history must be gone.
-export function checkTap(dir = root) {
+// A Ruby string literal in double quotes; GoReleaser writes multi-line ones.
+const string = (text, key) => {
+  const m = new RegExp(`^\\s*${key}\\s+"((?:[^"\\\\]|\\\\.)*)"`, 'm').exec(text)
+  return m ? m[1].replace(/\\(.)/g, '$1').replace(/\s+/g, ' ').trim() : null
+}
+
+// The sign of revocation: `disable!` or `deprecate!` whose `because:` is
+// a string that starts with "revoked", e.g.
+//   deprecate! date: "2026-12-06", because: "revoked: <reason>"
+// The revoke script of brew-action writes it into the package file in place
+// of deleting the file; the site does not show such a package. A plain
+// deprecation by the project is not a revocation: the package stays.
+export const revoked = (text) => /^\s*(?:disable|deprecate)![^\n]*\bbecause:\s*"revoked\b/m.test(text)
+
+// owner/name of the GitHub repository whose releases the package downloads
+const repository = (text) => /url\s+"https:\/\/github\.com\/([^/"]+\/[^/"]+)\/releases\/download\//.exec(text)?.[1] ?? null
+
+export const parseFormula = (text) => ({ version: string(text, 'version'), repository: repository(text), revoked: revoked(text) })
+
+export const parseCask = (text) => ({ version: string(text, 'version'), repository: repository(text.replace(/#\{version\}/g, '0')), revoked: revoked(text) })
+
+// The packages of the tap, from the files themselves.
+export function scanTap(root) {
+  const found = []
+  for (const [kind, dir] of Object.entries(KINDS)) {
+    const path = join(root, dir)
+    if (!existsSync(path)) continue
+    for (const file of readdirSync(path).filter((f) => f.endsWith('.rb')).sort()) {
+      const text = readFileSync(join(path, file), 'utf8')
+      const data = kind === 'cask' ? parseCask(text) : parseFormula(text)
+      found.push({ name: file.slice(0, -3), kind, file: `${dir}/${file}`, ...data })
+    }
+  }
+  return found
+}
+
+const root = () => execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
+
+const cards = (dir) => {
+  const catalog = join(dir, 'catalog')
+  return existsSync(catalog) ? readdirSync(catalog, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []
+}
+
+// Every problem stops the build. A revoked package is checked only for
+// leftovers: its card and its history must be gone.
+export function checkTap(dir = root()) {
   const errors = []
   const files = scanTap(dir)
   for (const f of files) {
     if (!f.version) errors.push(`${f.file}: no version`)
-    if (!f.repository && !f.revoked) errors.push(`${f.file}: no download from GitHub releases; describe finds the repository of a package by that URL, and the site links it`)
-  }
-  const names = new Set(files.map((f) => f.name))
-  const catalog = join(dir, 'catalog')
-  if (existsSync(catalog)) {
-    for (const name of readdirSync(catalog, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
-      if (!names.has(name)) errors.push(`catalog/${name}: no Formula/${name}.rb or Casks/${name}.rb; delete the record with its package`)
+    if (!f.repository && !f.revoked) errors.push(`${f.file}: no download from GitHub releases; brew-action finds the repository of a package by that URL`)
+    if (f.revoked && (existsSync(join(dir, 'catalog', f.name)) || existsSync(join(dir, 'history', f.name)))) {
+      errors.push(`${f.name}: the package is revoked, but catalog/${f.name}/ or history/${f.name}/ is still there; delete them`)
     }
   }
-  const model = buildModel({ tap: dir, records: dir })
-  // the files of history: a file not by #Version, of another
-  // repository or that differs from its record stops the build
-  errors.push(...model.errors)
-  const warnings = model.warnings.filter((w) => !w.includes('a record without a package file') && !model.errors.includes(w))
-  return { errors, warnings, packages: model.packages }
+  const names = new Set(files.map((f) => f.name))
+  for (const name of cards(dir)) {
+    if (!names.has(name)) errors.push(`catalog/${name}: no Formula/${name}.rb or Casks/${name}.rb; delete the card with its package`)
+  }
+  return { errors, packages: files }
 }
 
 function main(mode) {
   switch (mode) {
     case 'check': {
-      const { errors, warnings, packages } = checkTap()
-      warnings.forEach((w) => console.log(`catalog: warning: ${w}`))
+      const { errors, packages } = checkTap()
       errors.forEach((e) => console.error(`catalog: ${e}`))
-      if (!errors.length) console.log(`catalog: ${packages.length} packages, ${packages.filter((p) => p.form).length} with a record`)
+      if (!errors.length) console.log(`catalog: ${packages.length} packages, ${packages.filter((p) => p.revoked).length} revoked`)
       process.exit(errors.length ? 1 : 0)
     }
     case 'list': {
-      for (const p of checkTap().packages) {
-        console.log([p.package, p.install ?? `no card: ${p.name}`, p.version, p.date ?? '-', p.profile ?? p.form ?? 'no record', p.repository ?? '-'].join('\t'))
+      const dir = root()
+      const carded = new Set(cards(dir))
+      for (const p of scanTap(dir)) {
+        console.log([`${TAP}/${p.name}`, p.kind, p.version, p.revoked ? 'revoked' : carded.has(p.name) ? 'card' : 'no card', p.repository ?? '-'].join('\t'))
       }
       break
     }

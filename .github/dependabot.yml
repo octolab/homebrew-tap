@@ -4,10 +4,11 @@ updates:
   - package-ecosystem: github-actions
     directories: [ '/', '/.github/actions/*' ]
     # every uses: is pinned by a commit SHA with its version in a comment
-    # (`@<sha> # vX.Y.Z`); Dependabot moves both. brew-action is not excluded,
-    # but the tap does not run it with uses:: the build checks the records with
-    # the scripts of a checkout of brew-action at a ref:, which Dependabot does
-    # not read, so that ref: moves by hand with the release of brew-action
+    # (`@<sha> # vX.Y.Z`); Dependabot moves both, octolab/hugs included, whose
+    # action checks and builds the site. brew-action is not excluded, but the
+    # tap does not run it with uses:: the build checks the records with the
+    # scripts of a checkout of brew-action at a ref:, which Dependabot does not
+    # read, so that ref: moves by hand with the release of brew-action
     schedule:
       interval: weekly
       day: monday

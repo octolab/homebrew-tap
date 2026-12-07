@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { actionsReport, catalogErrors, expectedSite, pagesCheck, settingsCheck, tapItems, workflowsReport } from './site.mjs'
+import { actionsReport, builtErrors, catalogErrors, expectedSite, pagesCheck, readManifest, settingsCheck, showcaseSite, workflowsReport } from './site.mjs'
 
 const pages = { cname: 'brew.octolab.org', https_enforced: true, build_type: 'workflow' }
 
@@ -15,10 +14,13 @@ test('the expected site follows the custom domain, or the default one', () => {
   assert.equal(expectedSite(null, 'octolab/octolab.github.io'), 'https://octolab.github.io/')
 })
 
-test('the Pages URL must match settings.json', () => {
-  assert.deepEqual(pagesCheck('https://brew.octolab.org', pages, 'octolab/homebrew-tap'), [])
-  assert.match(pagesCheck('https://octolab.github.io/homebrew-tap/', pages, 'octolab/homebrew-tap')[0], /expects https:\/\/brew\.octolab\.org\//)
-  assert.match(pagesCheck('', pages, 'octolab/homebrew-tap')[0], /no Pages base URL/)
+test('the Pages URL must match settings.json, and the site of hugs.json too', () => {
+  const site = 'https://brew.octolab.org'
+  assert.deepEqual(pagesCheck('https://brew.octolab.org', pages, 'octolab/homebrew-tap', site), [])
+  assert.match(pagesCheck('https://octolab.github.io/homebrew-tap/', pages, 'octolab/homebrew-tap', site)[0], /expects https:\/\/brew\.octolab\.org\//)
+  assert.match(pagesCheck('', pages, 'octolab/homebrew-tap', site)[0], /no Pages base URL/)
+  assert.match(pagesCheck('https://brew.octolab.org/', pages, 'octolab/homebrew-tap', 'https://tap.example.org')[0], /hugs\.json gives the site https:\/\/tap\.example\.org/)
+  assert.equal(showcaseSite(join(import.meta.dirname, '../..')), site)
 })
 
 test('Pages settings: source, domain and HTTPS enforcement', () => {
@@ -29,30 +31,72 @@ test('Pages settings: source, domain and HTTPS enforcement', () => {
   assert.deepEqual(settingsCheck({ build_type: 'legacy' }, null, 'o/r'), [])
 })
 
-test('each card must show its own package at the version of its file', () => {
-  const card = (token, version) => `<article class="card" id="x" data-package="${token}" data-version="${version}" data-facets=""><a>v${version}</a><code><span>$</span> brew install --formula ${token}</code></article>`
-  const items = [
-    { token: 'octolab/tap/sushi', version: '0.3.1' },
-    { token: 'octolab/tap/sparkle', version: '0.3.1' },
-    { token: 'octolab/tap/tool', version: '1.2.3' },
-  ]
-  // sparkle shows v0.3.1, which must not cover a stale sushi card; v1.2.30 is not v1.2.3
-  const html = card('octolab/tap/sushi', '0.3.0') + card('octolab/tap/sparkle', '0.3.1') + card('octolab/tap/tool', '1.2.30')
-  const errors = catalogErrors(html, items, 'https://x/')
+const items = [
+  { name: 'sushi', token: 'octolab/tap/sushi', version: '0.3.1' },
+  { name: 'tool', token: 'octolab/tap/tool', version: '1.2.3' },
+]
+const entry = (name, version, kind = 'formula') => ({ name, version: `v${version}`, page: `catalog/${name}/`, install: [{ id: 'brew', command: `brew install --${kind} octolab/tap/${name}` }] })
+
+test('the index must show each package at the version of its file, with its page and command', () => {
+  assert.deepEqual(catalogErrors({ items: [entry('sushi', '0.3.1', 'cask'), entry('tool', '1.2.3')] }, items, 'https://x/'), [])
+  // v1.2.30 is not v1.2.3
+  const errors = catalogErrors({ items: [entry('sushi', '0.3.0', 'cask'), entry('tool', '1.2.30')] }, items, 'https://x/')
   assert.equal(errors.length, 2, errors.join('\n'))
   assert.match(errors[0], /octolab\/tap\/sushi is shown at v0\.3\.0, the tap has v0\.3\.1/)
   assert.match(errors[1], /octolab\/tap\/tool is shown at v1\.2\.30, the tap has v1\.2\.3/)
-  assert.deepEqual(catalogErrors(card('octolab/tap/tool', '1.2.3'), items.slice(2), 'https://x/'), [])
-  assert.match(catalogErrors('<p>octolab/tap/tool v1.2.3</p>', items.slice(2), 'https://x/')[0], /has no card/)
+  assert.match(catalogErrors({ items: [entry('tool', '1.2.3')] }, items, 'https://x/')[0], /sushi is not in the index/)
+  // the command of another package does not count: octolab/tap/toolkit is not octolab/tap/tool
+  const other = { ...entry('tool', '1.2.3'), install: [{ id: 'brew', command: 'brew install --formula octolab/tap/toolkit' }], page: null }
+  assert.deepEqual(catalogErrors({ items: [other] }, items.slice(1), 'https://x/'), ['https://x/: octolab/tap/tool has no page', 'https://x/: octolab/tap/tool has no install command'])
 })
 
-test('the page the build writes passes the check of its own packages', () => {
+function built(files) {
   const dir = mkdtempSync(join(tmpdir(), 'site-'))
-  execFileSync(process.execPath, [fileURLToPath(new URL('../../docs/hub/build.mjs', import.meta.url)), '--out', dir, '--now', '2026-12-05T12:00:00Z'])
-  const items = tapItems(fileURLToPath(new URL('../..', import.meta.url)))
-  assert.ok(items.length > 0)
-  assert.deepEqual(catalogErrors(readFileSync(join(dir, 'index.html'), 'utf8'), items, 'https://x/'), [])
-  rmSync(dir, { recursive: true, force: true })
+  const manifest = {}
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+    manifest[`https://brew.example.org/${path}`] = createHash('sha256').update(text).digest('hex')
+  }
+  return { dir, manifest }
+}
+
+test('the build must be its manifest and show every package with a page', () => {
+  const index = JSON.stringify({ items: [entry('sushi', '0.3.1', 'cask'), entry('tool', '1.2.3')] })
+  const { dir, manifest } = built({ 'index.html': '<p>', 'index.json': index, 'catalog/sushi/index.html': '<p>', 'catalog/tool/index.html': '<p>' })
+  try {
+    assert.deepEqual(builtErrors(dir, manifest, items, 'https://brew.example.org'), [])
+    // a page of the index that is not written, a file out of the manifest, a changed file, a file never written
+    rmSync(join(dir, 'catalog/tool/index.html'))
+    writeFileSync(join(dir, 'extra.txt'), 'x')
+    writeFileSync(join(dir, 'index.html'), '<p>changed')
+    const errors = builtErrors(dir, { ...manifest, 'https://brew.example.org/gone.txt': '0' }, items, 'https://brew.example.org')
+    assert.deepEqual(errors, [
+      'extra.txt: written, but not in the manifest',
+      'index.html: its SHA-256 is not the one of the manifest',
+      'https://brew.example.org/catalog/tool/index.html: in the manifest, but not written',
+      'https://brew.example.org/gone.txt: in the manifest, but not written',
+      'https://brew.example.org/catalog/tool/: the page of octolab/tap/tool is not written',
+    ])
+    assert.match(builtErrors(dir, manifest, items, 'https://brew.other.org')[0], /is outside https:\/\/brew\.other\.org\//)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an empty or missing manifest fails with its reason, not as JSON', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'manifest-'))
+  try {
+    writeFileSync(join(dir, 'empty.json'), '')
+    writeFileSync(join(dir, 'none.json'), '{}')
+    writeFileSync(join(dir, 'one.json'), '{"https://x/index.html":"0"}')
+    assert.throws(() => readManifest(join(dir, 'empty.json')), /empty or missing/)
+    assert.throws(() => readManifest(join(dir, 'gone.json')), /empty or missing/)
+    assert.throws(() => readManifest(join(dir, 'none.json')), /names no file/)
+    assert.deepEqual(readManifest(join(dir, 'one.json')), { 'https://x/index.html': '0' })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('the report of the workflows compares each with settings.json', () => {
