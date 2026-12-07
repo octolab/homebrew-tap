@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 1475521890,
   "repository": "lifeosm/harness",
   "tag": "v0.2.3",
@@ -41,23 +42,5 @@
   "apps": [],
   "version_command": "harness --version",
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/harness/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/harness"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/harness"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/harness"
-      }
-    ]
-  }
+  "neighbors": []
 }

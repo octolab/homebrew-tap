@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 653571204,
   "repository": "octomation/pulse",
   "tag": "v0.2.1",
@@ -29,31 +30,6 @@
   },
   "thumb": null,
   "icon": "icon.svg",
-  "neighbors": {
-    "install": {
-      "url": "https://install.octolab.org/catalog/pulse/",
-      "install": [
-        {
-          "id": "curl",
-          "command": "curl -sSf https://install.octolab.org/pulse | sh -s -- -b ~/.local/bin"
-        }
-      ],
-      "since": "v0.2.1"
-    },
-    "vanity": {
-      "url": "https://go.octolab.org/toolset/pulse/",
-      "install": [
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/toolset/pulse/cmd/pulse@v0.2.1"
-        },
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/toolset/pulse/cmd/pulsectl@v0.2.1"
-        }
-      ]
-    }
-  },
   "package": "formula",
   "service": {
     "url": "http://pulse.localhost:17842/",
@@ -72,31 +48,30 @@
   "apps": [],
   "version_command": "pulse version",
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/pulse/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/pulse"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/pulse"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/pulse"
-      },
-      {
-        "role": "start",
-        "command": "brew services start octolab/tap/pulse"
-      },
-      {
-        "role": "stop",
-        "command": "brew services stop octolab/tap/pulse"
-      }
-    ]
-  }
+  "neighbors": [
+    {
+      "type": "install",
+      "showcase": "octolab/install",
+      "name": "pulse",
+      "tag": null,
+      "since": "v0.2.1",
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64",
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    },
+    {
+      "type": "vanity",
+      "showcase": "octolab/vanity",
+      "name": "pulse",
+      "tag": "v0.2.1",
+      "module": "go.octolab.org/toolset/pulse",
+      "main_packages": [
+        "go.octolab.org/toolset/pulse/cmd/pulse",
+        "go.octolab.org/toolset/pulse/cmd/pulsectl"
+      ]
+    }
+  ]
 }

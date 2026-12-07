@@ -1,15 +1,17 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 415391941,
   "tag": "v0.1.20",
   "sha": "e0c172c5c86b2273a731d66e41a8e35d6b9db801",
   "published_at": "2023-11-07T05:51:48Z",
+  "listed_at": null,
   "slogan": null,
   "links": {
     "release": "https://github.com/kamilsk/godownloader/releases/tag/v0.1.20"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "formula",
-  "install": null
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "formula"
 }

@@ -1,15 +1,17 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 1475521890,
   "tag": "v0.1.0",
   "sha": "ed22b9a879a3797a09b622bab2d3b271e4b3a6aa",
   "published_at": "2026-11-28T18:07:35Z",
+  "listed_at": null,
   "slogan": "Every session gets your verdict",
   "links": {
     "release": "https://github.com/lifeosm/harness/releases/tag/v0.1.0"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "formula",
-  "install": null
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "formula"
 }

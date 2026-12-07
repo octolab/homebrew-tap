@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 1230552290,
   "repository": "octopot/indexit",
   "tag": "v0.4.2",
@@ -29,33 +30,6 @@
   },
   "thumb": null,
   "icon": "icon.svg",
-  "neighbors": {
-    "install": {
-      "url": "https://install.octolab.org/catalog/indexit/",
-      "install": [
-        {
-          "id": "curl",
-          "command": "curl -sSf https://install.octolab.org/indexit | sh -s -- -b ~/.local/bin"
-        }
-      ],
-      "since": "v0.4.2"
-    },
-    "skills": {
-      "url": "https://skills.octolab.org/tools/indexit/",
-      "skills": [
-        "indexit"
-      ]
-    },
-    "vanity": {
-      "url": "https://go.octolab.org/toolset/indexit/",
-      "install": [
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/toolset/indexit@v0.4.2"
-        }
-      ]
-    }
-  },
   "package": "formula",
   "service": {
     "url": "http://indexit.localhost:17840/",
@@ -73,31 +47,38 @@
   "apps": [],
   "version_command": "indexit version",
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/indexit/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/indexit"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/indexit"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/indexit"
-      },
-      {
-        "role": "start",
-        "command": "brew services start octolab/tap/indexit"
-      },
-      {
-        "role": "stop",
-        "command": "brew services stop octolab/tap/indexit"
-      }
-    ]
-  }
+  "neighbors": [
+    {
+      "type": "install",
+      "showcase": "octolab/install",
+      "name": "indexit",
+      "tag": null,
+      "since": "v0.4.2",
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64",
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    },
+    {
+      "type": "vanity",
+      "showcase": "octolab/vanity",
+      "name": "indexit",
+      "tag": "v0.4.2",
+      "module": "go.octolab.org/toolset/indexit",
+      "main_packages": [
+        "go.octolab.org/toolset/indexit"
+      ]
+    },
+    {
+      "type": "skills",
+      "showcase": "octolab/skills",
+      "name": "indexit",
+      "tag": null,
+      "skills": [
+        "indexit"
+      ]
+    }
+  ]
 }

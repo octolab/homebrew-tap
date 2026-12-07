@@ -1,15 +1,17 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 325270885,
   "tag": "v0.0.5",
   "sha": "6ffa2bdb8639ae60b85e998a02203394d3913d03",
   "published_at": "2021-12-11T21:52:36Z",
+  "listed_at": null,
   "slogan": null,
   "links": {
     "release": "https://github.com/octomation/maintainer/releases/tag/v0.0.5"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "formula",
-  "install": null
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "formula"
 }

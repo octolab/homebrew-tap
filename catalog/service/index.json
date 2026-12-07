@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 256576533,
   "repository": "octomation/go-service",
   "tag": "v1.0.0-rc1",
@@ -29,21 +30,6 @@
   },
   "thumb": null,
   "icon": null,
-  "neighbors": {
-    "vanity": {
-      "url": "https://go.octolab.org/template/service/",
-      "install": [
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/template/service/cmd/client@latest"
-        },
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/template/service/cmd/server@latest"
-        }
-      ]
-    }
-  },
   "package": "formula",
   "service": null,
   "platforms": [
@@ -59,23 +45,17 @@
   "apps": [],
   "version_command": null,
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/service/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/service"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/service"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/service"
-      }
-    ]
-  }
+  "neighbors": [
+    {
+      "type": "vanity",
+      "showcase": "octolab/vanity",
+      "name": "go-service",
+      "tag": null,
+      "module": "go.octolab.org/template/service",
+      "main_packages": [
+        "go.octolab.org/template/service/cmd/client",
+        "go.octolab.org/template/service/cmd/server"
+      ]
+    }
+  ]
 }

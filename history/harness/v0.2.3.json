@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 1475521890,
   "tag": "v0.2.3",
   "sha": "6511eba0b3ec8de4040a4555044bed9979d2dffb",
@@ -9,13 +10,8 @@
   "links": {
     "release": "https://github.com/lifeosm/harness/releases/tag/v0.2.3"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "formula",
-  "install": [
-    {
-      "id": "brew",
-      "command": "brew install --formula octolab/tap/harness"
-    }
-  ]
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "formula"
 }

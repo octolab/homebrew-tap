@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 702211960,
   "repository": "withsparkle/service",
   "tag": "v0.3.1",
@@ -29,25 +30,6 @@
   },
   "thumb": null,
   "icon": null,
-  "neighbors": {
-    "vanity": {
-      "url": "https://go.octolab.org/ecosystem/sparkle/",
-      "install": [
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/ecosystem/sparkle@latest"
-        },
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/ecosystem/sparkle/cmd/client@latest"
-        },
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/ecosystem/sparkle/cmd/server@latest"
-        }
-      ]
-    }
-  },
   "package": "formula",
   "service": null,
   "platforms": [
@@ -62,23 +44,18 @@
   "apps": [],
   "version_command": "sparkle version",
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/sparkle/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/sparkle"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/sparkle"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/sparkle"
-      }
-    ]
-  }
+  "neighbors": [
+    {
+      "type": "vanity",
+      "showcase": "octolab/vanity",
+      "name": "sparkle",
+      "tag": null,
+      "module": "go.octolab.org/ecosystem/sparkle",
+      "main_packages": [
+        "go.octolab.org/ecosystem/sparkle",
+        "go.octolab.org/ecosystem/sparkle/cmd/client",
+        "go.octolab.org/ecosystem/sparkle/cmd/server"
+      ]
+    }
+  ]
 }

@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 325270885,
   "repository": "octomation/maintainer",
   "tag": "v0.6.2",
@@ -29,34 +30,6 @@
   },
   "thumb": null,
   "icon": "icon.svg",
-  "neighbors": {
-    "install": {
-      "url": "https://install.octolab.org/catalog/maintainer/",
-      "install": [
-        {
-          "id": "curl",
-          "command": "curl -sSf https://install.octolab.org/maintainer | sh -s -- -b ~/.local/bin"
-        }
-      ],
-      "since": "v0.6.2"
-    },
-    "skills": {
-      "url": "https://skills.octolab.org/tools/maintainer/",
-      "skills": [
-        "maintainer",
-        "review"
-      ]
-    },
-    "vanity": {
-      "url": "https://go.octolab.org/toolset/maintainer/",
-      "install": [
-        {
-          "id": "go-install",
-          "command": "go install go.octolab.org/toolset/maintainer@v0.6.2"
-        }
-      ]
-    }
-  },
   "package": "formula",
   "service": {
     "url": null,
@@ -74,31 +47,39 @@
   "apps": [],
   "version_command": "maintainer version",
   "macos": null,
-  "link": {
-    "url": "https://brew.octolab.org/maintainer/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --formula octolab/tap/maintainer"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --formula octolab/tap/maintainer"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --formula octolab/tap/maintainer"
-      },
-      {
-        "role": "start",
-        "command": "brew services start octolab/tap/maintainer"
-      },
-      {
-        "role": "stop",
-        "command": "brew services stop octolab/tap/maintainer"
-      }
-    ]
-  }
+  "neighbors": [
+    {
+      "type": "install",
+      "showcase": "octolab/install",
+      "name": "maintainer",
+      "tag": null,
+      "since": "v0.6.2",
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64",
+        "linux/amd64",
+        "linux/arm64"
+      ]
+    },
+    {
+      "type": "vanity",
+      "showcase": "octolab/vanity",
+      "name": "maintainer",
+      "tag": "v0.6.2",
+      "module": "go.octolab.org/toolset/maintainer",
+      "main_packages": [
+        "go.octolab.org/toolset/maintainer"
+      ]
+    },
+    {
+      "type": "skills",
+      "showcase": "octolab/skills",
+      "name": "maintainer",
+      "tag": null,
+      "skills": [
+        "maintainer",
+        "review"
+      ]
+    }
+  ]
 }

@@ -1,15 +1,17 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 1462596894,
   "tag": "v0.2.1",
   "sha": "b0c72698ae51144a4d80efd5a849b3fa3bb76568",
   "published_at": "2026-11-19T15:56:45Z",
+  "listed_at": null,
   "slogan": "Stays where you work",
   "links": {
     "release": "https://github.com/octopot/sushi/releases/tag/v0.2.1"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "cask",
-  "install": null
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "cask"
 }

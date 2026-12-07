@@ -1,7 +1,8 @@
 {
   "schema": 1,
+  "type": "brew",
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
+  "written_by": "octomation/brew-action@v0.2.0",
   "repository_id": 1462596894,
   "repository": "octopot/sushi",
   "tag": "v0.3.1",
@@ -40,23 +41,5 @@
   ],
   "version_command": null,
   "macos": "tahoe",
-  "link": {
-    "url": "https://brew.octolab.org/sushi/",
-    "install": [
-      {
-        "id": "brew",
-        "command": "brew install --cask octolab/tap/sushi"
-      }
-    ],
-    "life": [
-      {
-        "role": "upgrade",
-        "command": "brew upgrade --cask octolab/tap/sushi"
-      },
-      {
-        "role": "remove",
-        "command": "brew uninstall --cask octolab/tap/sushi"
-      }
-    ]
-  }
+  "neighbors": []
 }

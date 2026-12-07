@@ -1,15 +1,17 @@
 {
   "schema": 1,
+  "type": "brew",
   "repository_id": 702211960,
   "tag": "v0.2.4",
   "sha": "53f38842b5e540593c6d34c4c9257f65cca834a3",
   "published_at": "2023-11-14T19:15:51Z",
+  "listed_at": null,
   "slogan": null,
   "links": {
     "release": "https://github.com/withsparkle/service/releases/tag/v0.2.4"
   },
+  "notes": null,
   "profile": "derived",
-  "publisher": "octomation/brew-action@v0.2.0",
-  "package": "formula",
-  "install": null
+  "written_by": "octomation/brew-action@v0.2.0",
+  "package": "formula"
 }
