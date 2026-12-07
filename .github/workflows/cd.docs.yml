@@ -88,7 +88,7 @@ jobs:
         run: node .brew-action/scripts/catalog-check.mjs .
       # hugs.json, the layout and every record against contract 1 of Hugs
       - name: Check the showcase
-        uses: octolab/hugs@0bdfa3a972252ca5997881c3bacbfdb829b49253 # v0.1.0
+        uses: octolab/hugs@f0940a33c19fc6de93fe43b35306fcff6b87c356 # v0.1.0
         with:
           command: check
           root: .
@@ -113,7 +113,7 @@ jobs:
       # the neighbours from the lock of Hugs; the SHA-256 of every file it
       # writes goes to the manifest
       - name: Build the site
-        uses: octolab/hugs@0bdfa3a972252ca5997881c3bacbfdb829b49253 # v0.1.0
+        uses: octolab/hugs@f0940a33c19fc6de93fe43b35306fcff6b87c356 # v0.1.0
         with:
           command: build
           root: .
