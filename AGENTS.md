@@ -16,6 +16,7 @@ described in [.github/workflows/README.md](.github/workflows/README.md).
 | `Formula/*.rb`, `Casks/*.rb` | the release workflow of each project | The inventory of the tap. GoReleaser or the project's own script, with a token of the GitHub App "OctoLab Releaser". Never edit them by hand: the next release overwrites them |
 | `catalog/<name>/index.json`, `thumb.png`, `icon.svg` | [brew-action](https://github.com/octomation/brew-action) | The card, `#BrewRecord` of contract 1: the facts of the project and of its package file, `written_by`, and `neighbors`, a list of links to the showcases the project also publishes to. No address and no command: Hugs composes them. `publish` with each release of a project that uses it; `describe` once, locally, when the tap was filled first. Never edit them by hand: the next publication rewrites them |
 | `history/<name>/<tag>.json` | brew-action | One file per version of a package, `#BrewVersion`: `publish` writes the file of its version in the same commit as the card; the first filling wrote the versions the tap already had. Never edit them by hand |
+| `ownership.yml` | brew-action, and a maintainer by hand | The names the tap holds, one line per name: `<name>: {"<repository id>": "owner/repo"}`, sorted by name, nothing else in the file. The first publication of a name claims its line in the commit of its card; a maintainer reserves a name by adding a line, and frees one only by removing it. The id decides; `owner/repo` is for people, and the next publication rewrites a stale one |
 | `cask_renames.json` | by hand | Homebrew's record of renamed Casks, such as `susi` → `sushi` |
 | `.github/scripts/` | by hand | `catalog.mjs` checks the package files and lists the packages; `site.mjs` checks Pages, the build Hugs wrote against its manifest, the deployed site and the workflows |
 
@@ -48,8 +49,10 @@ Every build runs, in this order, and stops at the first that fails:
    `node <brew-action>/scripts/catalog-check.mjs .`. Each card against
    `#BrewRecord`, exactly the files it names next to it, its facts against
    its package file; every package file with its card and no card behind its
-   package file; the history against its card. It also refuses a record of
-   the contract before number 1.
+   package file; the history against its card; `ownership.yml`: every name
+   with records (a package file, revoked or not, a card, a history) has
+   its line, and every card and file of a version carries the line's id.
+   It also refuses a record of the contract before number 1.
 3. **The showcase against the contract**, `check` of Hugs: `hugs.json`, no
    trace of the earlier layout, every card and version by the schema, the
    files a card names, a card at a tag with the file of that version.
@@ -66,24 +69,36 @@ Every build runs, in this order, and stops at the first that fails:
    `http://` redirects to `https://` and the default domain to the custom
    one.
 
-Who may publish (`PUB_BREW`) is the gate of `publish` of brew-action, not a
-check here.
+Who may publish is the organization variable `PUB_BREW`, the register of
+publishers: `{"<repository id>": "owner/repo"}`, where being a key is the
+admission and `owner/repo` is only for reading. `publish` of brew-action
+reads it; no check here does. That a package name belongs to one repository
+is a rule of the tap, written in `ownership.yml` and checked on its
+records: a Formula and a Cask share one namespace, and the card, the
+history and every later publication of a name keep the id of its line.
+The gate never reads `ownership.yml`, and a line admits no one.
 
 ## Add a package
 
 The Formula or the Cask arrives with the first stable release of the
-project, and its card with it when the project publishes with brew-action.
+project, and its card with it when the project publishes with brew-action;
+that publication claims the name's line in `ownership.yml` in the same
+commit. A name another repository's line holds is refused. To keep a name
+for a project before it publishes, a maintainer adds its line by hand,
+sorted, in a commit of its own.
 A package file without a card stops the check of brew-action: the project
 publishes its card, or an owner runs `describe` of brew-action, which writes
-a derived one, and commits it.
+a derived one and the line of the name, and commits them. A package file
+or a card whose name has no line in `ownership.yml` stops it too.
 
 A project that wants its card to say what it says at its own release
 connects brew-action with its skill,
 [`skills/brew-action`](https://github.com/octomation/brew-action): the
 skill sets up the project's `cd.hub.yml`, its `AGENTS.md` block and the
 check in its CI, and names the one step of the owner of the organization,
-the project's name and `repository_id` in the variable `PUB_BREW`. That is
-the project's work and the owner's, not a change here.
+the repository's id and `owner/repo` in the variable `PUB_BREW`, once per
+repository whatever it packages. That is the project's work and the owner's,
+not a change here.
 
 A package file that does not download from GitHub releases stops
 `catalog.mjs check`; extend `repository()` in `.github/scripts/catalog.mjs`
@@ -103,16 +118,27 @@ first, with a test in `.github/scripts/catalog.test.mjs`.
 - **A renamed package:** the project's release writes the new file; record
   the old name in `cask_renames.json` or `formula_renames.json` for Homebrew,
   and delete the old file, its `catalog/<old name>/` and `history/<old name>/`
-  in the same commit. The next publication writes the card of the new name.
+  in the same commit. The next publication writes the card of the new name
+  and claims its line; the line of the old name stays until a maintainer
+  removes it, which frees that name.
+- **A renamed or moved repository:** nothing to do. Its id stays, and its
+  next publication rewrites the `owner/repo` of its lines.
 - **A revoked package:** the owner asks an agent to run the `revoke` script
-  of the brew-action skill. It takes the name out of `PUB_BREW`, deletes
-  `catalog/<name>/` and `history/<name>/` and marks the package file with
+  of the brew-action skill. It deletes `catalog/<name>/` and
+  `history/<name>/` and marks the package file with
   `deprecate!` or `disable!` `because: "revoked: <reason>"`, in one commit
   that names the reason. The site no longer shows the package; Homebrew tells
   those who installed it.
+  The repository stays admitted in `PUB_BREW`: removing its key is the
+  owner's separate decision and stops every package of that repository.
+  The revocation does not free the name either: its line of
+  `ownership.yml` stays, and the check requires it while the revoked
+  package file is in the tap. Removing the line, a maintainer's commit,
+  frees the name.
 - **A removed package:** delete its file, its `catalog/<name>/` and
   `history/<name>/` in one commit; `catalog.mjs check` fails on a card
-  without its package file.
+  without its package file. Its line of `ownership.yml` stays as a
+  reservation, unless the same commit removes it to free the name.
   Homebrew users keep what they installed; `tap_migrations.json` can point
   them elsewhere.
 

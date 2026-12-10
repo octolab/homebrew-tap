@@ -28,6 +28,7 @@ own site, and a page per package at `catalog/<name>/` with its versions.
 
 ```text
 hugs.json                    the showcase: contract 1 of Hugs, type brew, its site
+ownership.yml                the names the tap holds: a line per name, its repository
 Formula/, Casks/             the package files Homebrew installs
 catalog/<name>/index.json    the card of a package, with the files it names
 history/<name>/<tag>.json    a file per version of a package
@@ -35,7 +36,10 @@ history/<name>/<tag>.json    a file per version of a package
 
 [brew-action](https://github.com/octomation/brew-action) writes the card and
 the file of each version with each release of the project; the card also
-links the other OctoLab showcases the project is in. The tap checks its
+links the other OctoLab showcases the project is in. The first publication
+of a name claims its line in `ownership.yml`, `<name>: {"<repository id>":
+"owner/repo"}`; a maintainer may reserve a name there by hand, and only
+removing the line frees it. The tap checks its
 package files and runs the check of brew-action; [Hugs](https://github.com/octolab/hugs)
 checks the records against its contract and builds the site from them. To
 build it locally, with `HUGS` a checkout of octolab/hugs:

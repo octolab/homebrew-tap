@@ -23,6 +23,7 @@ on:
       - 'catalog/**'
       - 'history/**'
       - 'hugs.json'
+      - 'ownership.yml'
 
   workflow_dispatch:
     inputs:
@@ -66,7 +67,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: octomation/brew-action
-          ref: 875c5f8cd97f4e3fba192fbae00fa95d36ce2cc1 # v0.2.4
+          ref: 0a5df22ca9608a76a20a15f7a73294629a96e519 # v0.3.0
           path: .brew-action
           persist-credentials: false
       - name: Set up Node.js environment
