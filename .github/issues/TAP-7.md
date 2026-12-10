@@ -7,8 +7,8 @@ url: https://github.com/octolab/homebrew-tap/issues/10
 title: "ci/cd: tag formula updates by tool release"
 issueType: Task
 labels:
-  - "scope: inventory"
   - "type: improvement"
+  - "scope: inventory"
 assignees:
   - kamilsk
 milestone: null

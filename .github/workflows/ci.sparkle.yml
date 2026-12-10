@@ -18,14 +18,20 @@ on:
         type: string
         default: manual healthcheck
         required: true
+      macos:
+        description: Install the Formula on macOS, not Linux; a macOS runner may wait long in the queue.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  # on Linux with the Homebrew of the image; on macOS only when dispatched
+  # with macos: a hosted macOS runner may wait long in the queue
   check:
     name: Checking
-    runs-on: macos-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.macos && 'macos-latest' || 'ubuntu-24.04' }}
 
     steps:
       - name: Checkout the repository

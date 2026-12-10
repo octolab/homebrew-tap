@@ -7,6 +7,9 @@ what it does, the version the tap installs, the ways to install it and links
 to the project. The tap keeps the package files and the records; Hugs checks
 the records against its contract and builds the site. The workflows are
 described in [.github/workflows/README.md](.github/workflows/README.md).
+`ci.<formula>` installs its Formula on Linux; on macOS only when dispatched
+by hand with `macos`: macOS is hygiene, a hosted macOS runner may wait long
+in the queue, and nothing waits for it.
 
 ## Layout
 

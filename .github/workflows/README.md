@@ -3,7 +3,7 @@
 | Workflow | Name | Runs on | Does |
 | --- | --- | --- | --- |
 | [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `hugs.json`, `Formula/`, `Casks/`, scripts, settings), manual | Check the package files, the records and the showcase, build the site with Hugs, deploy it to Pages from main, smoke-test it |
-| ci.\<formula\> | Continuous integration (\<formula\>) | push to main (the Formula), weekly, manual | Install the Formula on macOS and compare its version with the latest release |
+| ci.\<formula\> | Continuous integration (\<formula\>) | push to main (the Formula), weekly, manual | Install the Formula on Linux (on macOS when dispatched with `macos`) and compare its version with the latest release |
 | [runs](#runs) | Workflow runs cleanup | monthly, manual | Delete completed runs, with a dry run |
 
 Schedules are in UTC. The site has no schedule: a release or a publication
