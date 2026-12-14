@@ -3,7 +3,6 @@
 | Workflow | Name | Runs on | Does |
 | --- | --- | --- | --- |
 | [docs](#docs) | Documentation delivery | any PR, push to main (`catalog/`, `history/`, `hugs.json`, `Formula/`, `Casks/`, scripts, settings), manual | Check the package files, the records and the showcase, build the site with Hugs, deploy it to Pages from main, smoke-test it |
-| ci.\<formula\> | Continuous integration (\<formula\>) | push to main (the Formula), weekly, manual | Install the Formula on Linux (on macOS when dispatched with `macos`) and compare its version with the latest release |
 | [runs](#runs) | Workflow runs cleanup | monthly, manual | Delete completed runs, with a dry run |
 
 Schedules are in UTC. The site has no schedule: a release or a publication
@@ -21,16 +20,16 @@ scripts at a `ref:` pinned the same way (`ref: <sha> # vX.Y.Z`), which moves
 by hand with each release of brew-action. Every workflow declares its permissions, and the
 repository's default token is read-only.
 
-The check of sparkle is off: that Formula stays at its last release.
-`.github/settings.json` records that, so `node .github/scripts/site.mjs
-doctor` does not report it.
+The tap does not install its packages: the publishing action proves the
+installation in its own CI, and this repository checks its records and the
+deployed site.
 
 ```mermaid
 flowchart LR
   release([a project's release]) -- Formula or Cask, record, history --> main[(main)]
   dev([maintainer]) -- PR / push --> main
   main --> docs
-  cron([schedule]) --> runs & ci.maintainer
+  cron([schedule]) --> runs
   docs --> pages[(GitHub Pages: brew.octolab.org)]
 ```
 
@@ -94,9 +93,9 @@ needs it once:
    (`gh api -X PUT repos/octolab/homebrew-tap/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true`).
    Workflow permissions: read repository contents only.
 4. Enable the workflows that GitHub disabled for inactivity, after pushing
-   the YAML that should run: `ci.maintainer.yml` and `cleanup.runs.yml`, with
-   `gh workflow enable <file> -R octolab/homebrew-tap`. Both have a schedule,
-   so a quiet tap disables them again after 60 days; the doctor reports it.
+   the YAML that should run: `cleanup.runs.yml`, with
+   `gh workflow enable <file> -R octolab/homebrew-tap`. It has a schedule,
+   so a quiet tap disables it again after 60 days; the doctor reports it.
 5. Dispatch docs (`gh workflow run cd.docs.yml -f reason="first deployment"`),
    then run `node .github/scripts/site.mjs doctor`.
 

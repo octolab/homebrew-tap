@@ -6,11 +6,5 @@
   },
   "actions": {
     "sha_pinning_required": true
-  },
-  "workflows": {
-    "ci.sparkle.yml": {
-      "state": "disabled",
-      "reason": "the formula stays at its last release; enable the check again with a new one"
-    }
   }
 }

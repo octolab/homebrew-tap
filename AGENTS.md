@@ -7,9 +7,6 @@ what it does, the version the tap installs, the ways to install it and links
 to the project. The tap keeps the package files and the records; Hugs checks
 the records against its contract and builds the site. The workflows are
 described in [.github/workflows/README.md](.github/workflows/README.md).
-`ci.<formula>` installs its Formula on Linux; on macOS only when dispatched
-by hand with `macos`: macOS is hygiene, a hosted macOS runner may wait long
-in the queue, and nothing waits for it.
 
 ## Layout
 
@@ -201,7 +198,7 @@ settings on GitHub before every deployment and, after it, checks that
 `http://brew.octolab.org/` redirects to `https://` and that
 `octolab.github.io/homebrew-tap/` redirects to the domain. `site.mjs doctor`
 runs the same checks locally and lists the workflows that are off, with the
-ones `.github/settings.json` keeps off on purpose.
+command that enables each.
 
 To change the domain: change `site` in `hugs.json` and `pages.cname` in
 `.github/settings.json` in one commit, change Settings → Pages → Custom

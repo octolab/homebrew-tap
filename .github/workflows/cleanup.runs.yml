@@ -11,8 +11,6 @@ on:
         type: choice
         options:
           - All
-          - Continuous integration (maintainer)
-          - Continuous integration (sparkle)
           - Documentation delivery
           - Workflow runs cleanup
         default: Workflow runs cleanup

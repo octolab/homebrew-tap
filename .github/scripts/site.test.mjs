@@ -99,14 +99,13 @@ test('an empty or missing manifest fails with its reason, not as JSON', () => {
   }
 })
 
-test('the report of the workflows compares each with settings.json', () => {
+test('the report of the workflows wants each active', () => {
   const wf = (file, state) => ({ name: file.replace('.yml', ''), path: `.github/workflows/${file}`, state })
-  const declared = { 'ci.sparkle.yml': { state: 'disabled', reason: 'kept off' } }
-  const live = workflowsReport([wf('cd.docs.yml', 'active'), wf('ci.sparkle.yml', 'disabled_manually')], declared, 'o/r')
-  assert.deepEqual(live.map(([s]) => s), ['ok', 'ok'])
-  const off = workflowsReport([wf('cd.docs.yml', 'disabled_inactivity')], declared, 'o/r')
+  assert.deepEqual(workflowsReport([wf('cd.docs.yml', 'active')], 'o/r'), [['ok', 'cd.docs is active']])
+  const off = workflowsReport([wf('cd.docs.yml', 'disabled_inactivity')], 'o/r')
   assert.equal(off[0][0], 'fail')
   assert.match(off[0][1], /gh workflow enable cd\.docs\.yml -R o\/r/)
+  assert.deepEqual(workflowsReport([wf('ci.gone.yml', 'deleted')], 'o/r'), [])
 })
 
 test('the report of SHA pinning compares GitHub with settings.json', () => {
@@ -119,7 +118,7 @@ test('the report of SHA pinning compares GitHub with settings.json', () => {
 
 test('the workflows of the hub pin every uses: by a commit SHA with its version', () => {
   const dir = join(import.meta.dirname, '../workflows')
-  const files = [...readdirSync(dir).filter((f) => f.endsWith('.yml')).map((f) => join(dir, f)), join(import.meta.dirname, '../actions/notify/action.yml'), join(import.meta.dirname, '../actions/check/action.yml')]
+  const files = [...readdirSync(dir).filter((f) => f.endsWith('.yml')).map((f) => join(dir, f)), join(import.meta.dirname, '../actions/notify/action.yml')]
   const bad = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => /^\s*(- )?uses:/.test(l) && !/uses: \.\//.test(l) && !/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l)).map((l) => `${f}: ${l.trim()}`))
   assert.deepEqual(bad, [])
   assert.equal(JSON.parse(readFileSync(join(import.meta.dirname, '../settings.json'), 'utf8')).actions.sha_pinning_required, true)
