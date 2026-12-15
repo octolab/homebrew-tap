@@ -118,15 +118,13 @@ needs it once:
    the YAML that should run: `cleanup.runs.yml`, with
    `gh workflow enable <file> -R octolab/homebrew-tap`. It has a schedule,
    so a quiet tap disables it again after 60 days; the doctor reports it.
-5. Settings → Rules → Rulesets, all active:
-   `main` for branch main, rules restrict deletions, require linear history
-   and require signed commits, no bypass (a publication commits through its
-   app, and GitHub signs those commits); `main rewrites` for branch main,
-   rule block force pushes, bypass the repository admin role, always, so the
-   maintainer can reword a pushed commit and nothing else rewrites main (a
-   bypass covers every rule of its ruleset, hence a ruleset of its own);
-   `release tags` for tags `refs/tags/*--v*`, rules restrict updates and
-   restrict deletions, no bypass, so creation stays open to the publications.
+5. Settings → Rules → Rulesets, all active: `main` for branch main, rules
+   restrict deletions, block force pushes, require linear history and require
+   signed commits (a publication commits through its app, and GitHub signs
+   those commits); `release tags` for tags `refs/tags/*--v*`, rules restrict
+   updates and restrict deletions, so creation stays open to the publications.
+   Both bypass the repository admin role, always, so the maintainer can reword
+   a pushed commit or fix anything by hand.
 6. Dispatch docs (`gh workflow run cd.docs.yml -f reason="first deployment"`),
    then run `node .github/scripts/site.mjs doctor`.
 
