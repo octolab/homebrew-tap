@@ -43,7 +43,7 @@ offline, and deploys it to GitHub Pages.
 flowchart LR
   tests[tests, package files] --> records[catalog-check of brew-action] --> check[check of Hugs] --> pages[Pages URL, settings and hugs.json]
   pages --> build[build of Hugs, with its manifest] --> built[the folder against the manifest and the tap] --> deploy{main, not a PR?}
-  deploy -- yes --> site[(GitHub Pages)] --> smoke[smoke test: every file of the manifest, each package at the tap's version, 404, http→https, default domain redirect]
+  deploy -- yes --> guard[guard of Hugs: never an older site over the live one] --> site[(GitHub Pages)] --> smoke[smoke test: every file of the manifest, each package at the tap's version, 404, http→https, default domain redirect]
   deploy -- no --> skip([artifact only])
   smoke --> notify[notify]
 ```
@@ -59,17 +59,38 @@ flowchart LR
   for it.
 - The build writes a manifest, the SHA-256 of every file by its address.
   The build job holds the folder to it before the upload and passes it to
-  the deploy job as an output; the smoke test fetches every file of it
+  the smoke job as an output; the smoke test fetches every file of it
   (but `CNAME` and dotfiles) until the deployment serves that build, and
   holds an unknown address to the `404.html` of the build.
+- The deploy job runs the guard of Hugs (`command: guard`) as its last step
+  before the deploy, where a re-run of an old run's deploy job runs it
+  again: it refuses a commit other than the one of the event (the one
+  deploy-pages records), one not on main, one behind the live site or
+  diverged from it unless it is the head of main (a rewound or rewritten
+  main deploys with a warning), and any build once a successful deployment
+  was created after the run started. The job reads the deployments
+  (`deployments: read`); the build notes the start of the run before it
+  checks out the commit. The smoke test runs in a job of its own: the
+  deployment takes the result of the deploy job, and a failed smoke test
+  there would hide a served site from the guard. A run made before the guard
+  can still be re-run with its own workflow file for 30 days. The guard also
+  holds the build to every newer deployment that may have gone live, and
+  refuses an artifact of an earlier attempt (re-run all jobs); the full
+  rules and the way out are in octolab/hugs, `hub/README.md`.
 - `Check the Pages settings` reads the Pages configuration with the workflow
   token (`pages: read`) and fails when the source, the domain or Enforce HTTPS
   differ from `.github/settings.json`. After the deployment, the smoke test
   checks the same from outside.
-- Builds of main never cancel each other; of the builds waiting, GitHub keeps
-  the newest. A pull request waits in a group of its own, `pages-<ref>`, and
-  is cancelled by its next push, so it never takes the place of a waiting
-  build of main.
+- Waiting runs do not replace one another (`queue: max`): the
+  deploys of main take turns, which the guard needs, and a re-run of an old
+  run does not cancel the newest run waiting. A pull
+  request waits in a group of its own, `pages-<ref>`; `queue: max` cannot
+  go with `cancel-in-progress`, so its pushes queue too. It keeps at most
+  100 pending runs and orders them by when they began waiting, which GitHub
+  does not guarantee: when a newer run overtakes an older one, the older
+  one is refused as behind, red, and the site stays right.
+  `.github/actionlint.yaml` lets actionlint 1.7.12, which does not know
+  `queue`, pass it.
 - No link of the page is asked whether it answers: not a site, a release, a
   release note, a repository or the card of a neighbour. Hugs composes the
   address of a neighbour's card from the lock of the family; the tap does

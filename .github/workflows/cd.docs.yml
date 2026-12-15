@@ -33,13 +33,19 @@ on:
         default: manual healthcheck
         required: true
 
-# a running build is never cancelled; of the builds waiting, GitHub keeps the
-# newest, whose commit holds the ones before it. A pull request waits in a
-# group of its own and is cancelled by its next push, so it never takes the
-# place of a waiting build of main
+# no run is cancelled, and the runs wait their turn (queue: max): with one
+# pending run per group, a re-run of an old run would cancel the newest one
+# waiting, and the guard then refuses the old one, so nothing deploys.
+# queue: max keeps up to 100 runs waiting, by when each began waiting, an
+# order GitHub does not guarantee: an older run that a newer one overtakes is
+# refused as behind, and the site stays right. The deploys
+# of main take turns in this group, which the guard needs. queue: max cannot
+# go with cancel-in-progress, so a pull request waits in a group of its own
+# and queues its pushes
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -53,9 +59,17 @@ jobs:
       pages: read
     outputs:
       sha: ${{ steps.checkout.outputs.sha }}
+      started: ${{ steps.started.outputs.at }}
+      # the attempt that built the artifact the deploy takes
+      attempt: ${{ github.run_attempt }}
       manifest: ${{ steps.manifest.outputs.manifest }}
 
     steps:
+      # before the commit is read: a deployment created after this moment
+      # may be newer, and the guard of the deploy does not go over it
+      - name: Note the start of the run
+        id: started
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - name: Checkout the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,7 +103,7 @@ jobs:
         run: node .brew-action/scripts/catalog-check.mjs .
       # hugs.json, the layout and every record against contract 1 of Hugs
       - name: Check the showcase
-        uses: octolab/hugs@f0940a33c19fc6de93fe43b35306fcff6b87c356 # v0.1.0
+        uses: octolab/hugs@8b2f49e5819c21d09d7facca72006fb3dbee5464 # v0.2.0
         with:
           command: check
           root: .
@@ -114,7 +128,7 @@ jobs:
       # the neighbours from the lock of Hugs; the SHA-256 of every file it
       # writes goes to the manifest
       - name: Build the site
-        uses: octolab/hugs@f0940a33c19fc6de93fe43b35306fcff6b87c356 # v0.1.0
+        uses: octolab/hugs@8b2f49e5819c21d09d7facca72006fb3dbee5464 # v0.2.0
         with:
           command: build
           root: .
@@ -131,7 +145,8 @@ jobs:
           echo "manifest=$(jq -c . "${MANIFEST}")" >> "$GITHUB_OUTPUT"
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: { path: _site }
+        # one artifact per attempt: a re-run of the build never leaves deploy-pages two
+        with: { name: 'github-pages-${{ github.run_attempt }}', path: _site }
 
   deploy:
     name: Deploying
@@ -144,13 +159,47 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read
+      deployments: read
       id-token: write
       pages: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
+      - name: Set up Node.js environment
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      # the last step before the deploy: a re-run of an old run's deploy job
+      # skips the build and its checks, and runs this again. The guard of
+      # Hugs refuses a commit other than the one of the event, one not on
+      # main, one behind the live site or diverged from it unless it is the
+      # head of main (a rewound or rewritten main deploys with a warning),
+      # and any build once a successful deployment was created after this run started
+      - name: Guard the live site
+        uses: octolab/hugs@8b2f49e5819c21d09d7facca72006fb3dbee5464 # v0.2.0
+        with:
+          command: guard
+          sha: ${{ needs.build.outputs.sha }}
+          started: ${{ needs.build.outputs.started }}
+          attempt: ${{ needs.build.outputs.attempt }}
       - name: Deploy it to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ needs.build.outputs.attempt }}
+
+  # in a job of its own: the github-pages deployment takes the result of the
+  # deploy job, and a failed smoke test there would mark a site that is
+  # served as failed, so the guard would take an older commit for the live one
+  smoke:
+    name: Smoke-testing
+    needs: [ build, deploy ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
       # the commit the site was built from: the smoke test compares the site
       # with its package files and with the manifest of the build
       - name: Checkout the repository
@@ -165,7 +214,7 @@ jobs:
       # Pages may serve the previous deployment for a few minutes: retries 20×15s
       - name: Smoke-test the site
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           MANIFEST: ${{ needs.build.outputs.manifest }}
         run: |
           printf '%s' "${MANIFEST}" > "${RUNNER_TEMP}/site.manifest.json"
@@ -173,7 +222,7 @@ jobs:
 
   notify:
     name: Notifying
-    needs: [ build, deploy ]
+    needs: [ build, deploy, smoke ]
     runs-on: ubuntu-24.04
     if: github.event_name != 'pull_request' && (failure() || success())
 

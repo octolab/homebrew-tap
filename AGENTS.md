@@ -63,11 +63,23 @@ Every build runs, in this order, and stops at the first that fails:
    holds the folder to the manifest, its origin to `.github/settings.json`
    and its index to the tap: every package file, but a revoked one, has its
    page at the version of its file.
-5. **After the deployment**, `site.mjs smoke`: every file of the manifest is
-   served as built, the index shows every package at its version, an
-   unknown address answers with the `404.html` of the build,
-   `http://` redirects to `https://` and the default domain to the custom
-   one.
+5. **The guard of the deploy**, `guard` of Hugs, the last step of the deploy
+   job before the deploy, so a re-run of an old run's deploy job runs it
+   again: it refuses a commit other than the one of the event, one not on
+   `main`, one behind the live site (the last successful `github-pages`
+   deployment) or diverged from it unless it is the head of `main` (a
+   rewound or rewritten `main` deploys with a warning), and any build once a
+   successful deployment was created after its run started. It holds while
+   the deploys take turns in one concurrency group that cancels nothing and
+   keeps up to 100 runs waiting. The tap keeps no copy of it. It also holds
+   the build to every newer deployment that may have gone live, and refuses
+   an artifact of an earlier attempt (re-run all jobs); the full rules and
+   the way out are in octolab/hugs, `hub/README.md`.
+6. **After the deployment**, in a job of its own, `site.mjs smoke`: every
+   file of the manifest is served as built, the index shows every package
+   at its version, an unknown address answers with the `404.html` of the
+   build, `http://` redirects to `https://` and the default domain to the
+   custom one.
 
 Who may publish is the organization variable `PUB_BREW`, the register of
 publishers: `{"<repository id>": "owner/repo"}`, where being a key is the
