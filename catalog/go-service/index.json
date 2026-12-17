@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 256576533,
+  "repository": "octomation/go-service",
+  "tag": "v1.0.0",
+  "sha": "66bd17bbaa94e2b2b9c37e53c53a89c872940c14",
+  "published_at": "2026-12-17T12:38:30Z",
+  "slogan": "A Go service from source to container",
+  "links": {
+    "release": "https://github.com/octomation/go-service/releases/tag/v1.0.0"
+  },
+  "written_by": "octomation/brew-action@v0.3.0",
+  "project": {
+    "name": "go-service",
+    "title": "Typical Go service",
+    "about": "Template for a typical service written in Go.",
+    "description": "Template for a typical service written in Go.",
+    "emoji": "\ud83d\udcd0",
+    "url": "https://go-service.octolab.org/",
+    "kind": "template",
+    "theme": "go-toolkit",
+    "family": "octolab",
+    "status": "active",
+    "archived": false,
+    "fork": false,
+    "upstream": null,
+    "license": "MIT"
+  },
+  "neighbors": [],
+  "package": "formula",
+  "service": null,
+  "platforms": [
+    "darwin/amd64",
+    "darwin/arm64",
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "binaries": [
+    "client",
+    "server"
+  ],
+  "apps": [],
+  "version_command": null,
+  "macos": null,
+  "icon": "icon.svg",
+  "thumb": "thumb.png"
+}
