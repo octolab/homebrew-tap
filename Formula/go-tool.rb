@@ -5,12 +5,12 @@
 class GoTool < Formula
   desc "Template for a typical CLI-tool written in Go."
   homepage "https://go-tool.octolab.org/"
-  version "1.2.0"
+  version "1.2.1"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/octomation/go-tool/releases/download/v1.2.0/tool_1.2.0_darwin-amd64.tar.gz"
-      sha256 "f246ca9be355b2159230294b2a6b383b81ca6229c3b5cf41ed634ae854c778c8"
+      url "https://github.com/octomation/go-tool/releases/download/v1.2.1/tool_1.2.1_darwin-amd64.tar.gz"
+      sha256 "54a72ae4e109983e9c1dc9b36f578c7d9364ce7951b4cd45ae6774046a26561a"
 
       define_method(:install) do
         bin.install "tool"
@@ -19,8 +19,8 @@ class GoTool < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/octomation/go-tool/releases/download/v1.2.0/tool_1.2.0_darwin-arm64.tar.gz"
-      sha256 "5a24c1434714d7e814fdf5d18837a65344d441df755196948599c339af7cb012"
+      url "https://github.com/octomation/go-tool/releases/download/v1.2.1/tool_1.2.1_darwin-arm64.tar.gz"
+      sha256 "8a5c39200addfd8a353dc7a112c52cfdfe44e25c0485d0c6f2309078f9dd2a85"
 
       define_method(:install) do
         bin.install "tool"
@@ -32,8 +32,8 @@ class GoTool < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/go-tool/releases/download/v1.2.0/tool_1.2.0_linux-amd64.tar.gz"
-      sha256 "4e35dac28c9799d4e4317a0fbf49e089ed91195cfbd3a1abf3d81c19bd1e365a"
+      url "https://github.com/octomation/go-tool/releases/download/v1.2.1/tool_1.2.1_linux-amd64.tar.gz"
+      sha256 "0b3c33f17f19a9ccf762338c279d30bc7aaa2ee1c0a9dbe78e976db1bc7090f0"
       define_method(:install) do
         bin.install "tool"
         generate_completions_from_executable(bin/"tool", "completion")
@@ -41,8 +41,8 @@ class GoTool < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/go-tool/releases/download/v1.2.0/tool_1.2.0_linux-arm64.tar.gz"
-      sha256 "6b0ea867c1af308162a47a836cde498e2a231c8917fe721efbe7846ec7c7098c"
+      url "https://github.com/octomation/go-tool/releases/download/v1.2.1/tool_1.2.1_linux-arm64.tar.gz"
+      sha256 "bced9830e43bab41f1afe4146b819c62b4d0a0204ca82183f4b720f4ddaad49e"
       define_method(:install) do
         bin.install "tool"
         generate_completions_from_executable(bin/"tool", "completion")
