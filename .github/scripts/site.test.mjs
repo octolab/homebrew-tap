@@ -123,3 +123,17 @@ test('the workflows of the hub pin every uses: by a commit SHA with its version'
   assert.deepEqual(bad, [])
   assert.equal(JSON.parse(readFileSync(join(import.meta.dirname, '../settings.json'), 'utf8')).actions.sha_pinning_required, true)
 })
+
+test('template commands must come from the matching secondary plan', () => {
+  const entry = { name: 'example', kind: 'template', version: 'v1.0.0', page: 'catalog/example/', record: 'catalog/example/index.json', install: [] }
+  const index = { $schema: 'https://example.org/schema/catalog.v1.json', items: [entry] }
+  const plan = { primary: { kind: 'create-project' }, ways: [], secondary: { kind: 'install-demo', ways: [{ install: 'brew install --formula acme/tap/example' }] } }
+  const record = { name: 'example', channel: 'brew', version: entry.version, plan }
+  const check = (card) => catalogErrors(index, [{ name: 'example', version: '1.0.0', token: 'acme/tap/example' }], 'site', new Map([['example', card]]))
+  assert.deepEqual(check(record), [])
+  assert.ok(check(undefined).length)
+  assert.ok(check({ ...record, version: 'v0.1.0' }).length)
+  assert.ok(check({ ...record, plan: { ...plan, ways: plan.secondary.ways } }).length)
+  plan.secondary.ways[0].install = 'wrong'
+  assert.ok(check(record).length)
+})

@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: octomation/brew-action
-          ref: 0a5df22ca9608a76a20a15f7a73294629a96e519 # v0.3.0
+          ref: 760b45b68ffbcd5d00b90a4c3fbd899277ba8232 # v0.3.1
           path: .brew-action
           persist-credentials: false
       - name: Set up Node.js environment
@@ -103,7 +103,7 @@ jobs:
         run: node .brew-action/scripts/catalog-check.mjs .
       # hugs.json, the layout and every record against contract 1 of Hugs
       - name: Check the showcase
-        uses: octolab/hugs@580963b9f496b80d75e431438dacc1587fa20671 # v0.2.2
+        uses: octolab/hugs@1a0afb5db1549cacf96a9dd87dd7c0e930427875 # v0.2.5
         with:
           command: check
           root: .
@@ -128,7 +128,7 @@ jobs:
       # the neighbours from the lock of Hugs; the SHA-256 of every file it
       # writes goes to the manifest
       - name: Build the site
-        uses: octolab/hugs@580963b9f496b80d75e431438dacc1587fa20671 # v0.2.2
+        uses: octolab/hugs@1a0afb5db1549cacf96a9dd87dd7c0e930427875 # v0.2.5
         with:
           command: build
           root: .
@@ -177,7 +177,7 @@ jobs:
       # head of main (a rewound or rewritten main deploys with a warning),
       # and any build once a successful deployment was created after this run started
       - name: Guard the live site
-        uses: octolab/hugs@580963b9f496b80d75e431438dacc1587fa20671 # v0.2.2
+        uses: octolab/hugs@1a0afb5db1549cacf96a9dd87dd7c0e930427875 # v0.2.5
         with:
           command: guard
           sha: ${{ needs.build.outputs.sha }}

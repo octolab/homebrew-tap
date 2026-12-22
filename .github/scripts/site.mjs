@@ -111,11 +111,25 @@ async function probe(url, init = {}) {
   }
 }
 
+// New template cards reserve the primary action for creating a project.
+// Read the actual command from the same-site record, never a URL supplied by the card.
+const templates = (index) => (index?.items ?? []).filter((entry) =>
+  entry.kind === 'template' && index.$schema && /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(entry.name)
+  && entry.record === `catalog/${entry.name}/index.json`)
+
+function installs(index, entry, records) {
+  if (!index.$schema || entry.kind !== 'template') return entry.install ?? []
+  const doc = records.get(entry.name)
+  if (entry.install?.length !== 0 || doc?.name !== entry.name || doc.channel !== 'brew' || doc.version !== entry.version
+    || doc.plan?.primary?.kind !== 'create-project' || doc.plan.ways?.length !== 0 || doc.plan.secondary?.kind !== 'install-demo') return []
+  return doc.plan.secondary.ways.map((way) => ({ command: way.install }))
+}
+
 // What the site must show: every package file of the tap in the index of
 // the site (index.json, the twin of the page Hugs writes), with its page,
 // an install command of its own and the version of its file. A site built
 // before the last release fails here.
-export function catalogErrors(index, items, site) {
+export function catalogErrors(index, items, site, records = new Map()) {
   const errors = []
   const listed = new Map((index?.items ?? []).map((entry) => [entry.name, entry]))
   for (const item of items) {
@@ -125,7 +139,7 @@ export function catalogErrors(index, items, site) {
       continue
     }
     if (!entry.page) errors.push(`${site}: ${item.token} has no page`)
-    if (!(entry.install ?? []).some((way) => (way.command ?? '').split(/\s+/).includes(item.token))) errors.push(`${site}: ${item.token} has no install command`)
+    if (!installs(index, entry, records).some((way) => (way.command ?? '').split(/\s+/).includes(item.token))) errors.push(`${site}: ${item.token} has no install command`)
     const shown = entry.version?.replace(/^v/, '') ?? null
     if (item.version && shown !== item.version) {
       errors.push(`${site}: ${item.token} is shown at v${shown || '?'}, the tap has v${item.version}; the site is older than the tap, rebuild it`)
@@ -171,7 +185,12 @@ export function builtErrors(dir, manifest, items, expected) {
   const indexFile = join(dir, 'index.json')
   if (!existsSync(indexFile)) return [...errors, `${dir}: no index.json`]
   const index = JSON.parse(readFileSync(indexFile, 'utf8'))
-  errors.push(...catalogErrors(index, items, origin))
+  const records = new Map()
+  for (const entry of templates(index)) {
+    const path = join(dir, entry.record)
+    if (existsSync(path)) records.set(entry.name, JSON.parse(readFileSync(path, 'utf8')))
+  }
+  errors.push(...catalogErrors(index, items, origin, records))
   for (const item of items) {
     const entry = index.items?.find((e) => e.name === item.name)
     if (entry?.page && !written.has(`${origin}${entry.page}index.html`)) errors.push(`${origin}${entry.page}: the page of ${item.token} is not written`)
@@ -231,7 +250,16 @@ async function smokeOnce(site, { items, pages, slug, manifest }) {
   let index = null
   try { index = JSON.parse(twin.text) } catch { /* reported below */ }
   expect(twin.status === 200 && index, `${site}index.json: ${show(twin)}, want the index of the site as JSON`)
-  if (index) errors.push(...catalogErrors(index, items, site))
+  if (index) {
+    const records = new Map()
+    for (const entry of templates(index)) {
+      const result = await probe(new URL(entry.record, site).href)
+      if (result.status === 200) {
+        try { records.set(entry.name, JSON.parse(result.text)) } catch { /* missing command below */ }
+      }
+    }
+    errors.push(...catalogErrors(index, items, site, records))
+  }
 
   // the deployment is this build: every file it wrote, byte for byte
   if (manifest) errors.push(...await manifestErrors(site, manifest))
