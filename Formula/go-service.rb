@@ -5,12 +5,12 @@
 class GoService < Formula
   desc "Template for a typical service written in Go."
   homepage "https://go-service.octolab.org/"
-  version "1.2.1"
+  version "1.2.2"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/octomation/go-service/releases/download/v1.2.1/service_1.2.1_darwin-amd64.tar.gz"
-      sha256 "1d929d26f915605170c4112c58785eb35a7752f716e4ec80174ac2e64f83500b"
+      url "https://github.com/octomation/go-service/releases/download/v1.2.2/service_1.2.2_darwin-amd64.tar.gz"
+      sha256 "503c69c9ec5311fb3b3ade803de666128ea5b032615192cca5606d2dea0e6361"
 
       define_method(:install) do
         bin.install "server"
@@ -21,8 +21,8 @@ class GoService < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/octomation/go-service/releases/download/v1.2.1/service_1.2.1_darwin-arm64.tar.gz"
-      sha256 "e4ca7d36e1b39626fb79d1bb332948e7e0ceaa1ce4aa09c49799a5472d8ba6b6"
+      url "https://github.com/octomation/go-service/releases/download/v1.2.2/service_1.2.2_darwin-arm64.tar.gz"
+      sha256 "3ed4b2f4047301cec1153ce050c4d6d31fe812bc754b84c4e1f2aee47a2f4255"
 
       define_method(:install) do
         bin.install "server"
@@ -36,8 +36,8 @@ class GoService < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/go-service/releases/download/v1.2.1/service_1.2.1_linux-amd64.tar.gz"
-      sha256 "55031e1a3484b56540e485b7ecb877c4c1655ef41df6f1e97ba3b23ec65595a4"
+      url "https://github.com/octomation/go-service/releases/download/v1.2.2/service_1.2.2_linux-amd64.tar.gz"
+      sha256 "d62c4d121a4233677d7419c5d746d9d7e5180d1794124fd39f4e5bbf24f90b57"
       define_method(:install) do
         bin.install "server"
         bin.install "client"
@@ -47,8 +47,8 @@ class GoService < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/go-service/releases/download/v1.2.1/service_1.2.1_linux-arm64.tar.gz"
-      sha256 "434ac031665e89551f4a8f222df3902b82ba0469f630757f8a05dc4bbae69217"
+      url "https://github.com/octomation/go-service/releases/download/v1.2.2/service_1.2.2_linux-arm64.tar.gz"
+      sha256 "49b6cad0279163ce0e034185a01541353b9d6f6ad67f53c9193aaca8faa90304"
       define_method(:install) do
         bin.install "server"
         bin.install "client"

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 256576533,
+  "tag": "v1.2.2",
+  "sha": "c01690df78c15ae2216eef3521c2d2ebe0ca7446",
+  "published_at": "2026-12-23T10:40:38Z",
+  "listed_at": "2026-12-23T10:41:38Z",
+  "slogan": "Find the service template's guides",
+  "links": {
+    "release": "https://github.com/octomation/go-service/releases/tag/v1.2.2"
+  },
+  "notes": {
+    "url": "https://go-service.octolab.org/changelog/v1.2.2/",
+    "slogan": "Find the service template's guides"
+  },
+  "written_by": "octomation/brew-action@v0.3.1",
+  "package": "formula"
+}
