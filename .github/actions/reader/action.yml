@@ -1,0 +1,9 @@
+name: Check the showcase
+description: Check the published records with the action that writes them.
+runs:
+  using: composite
+  steps:
+    - uses: octomation/brew-action@945e7c12981a9aca88ec0a66b38658cd8180f960 # v0.3.3
+      with:
+        command: vet
+        path: .

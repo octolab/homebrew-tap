@@ -158,8 +158,7 @@ first, with a test in `.github/scripts/catalog.test.mjs`.
 
 From the repository root, with `HUGS` a checkout of octolab/hugs and
 `<brew-action>` a checkout of octomation/brew-action, each at the commit
-that `cd.docs.yml` pins (`uses: octolab/hugs@<sha>`, and the `ref:` of the
-checkout of brew-action):
+in `cd.docs.yml` and `.github/actions/reader/action.yml` respectively:
 
 ```sh
 node .github/scripts/catalog.mjs check
@@ -230,6 +229,4 @@ family in Hugs; no record is rewritten.
   state of another showcase or of a project's site.
 - The scripts have no dependencies. Every `uses:` of the workflows is pinned
   by a commit SHA with its version in a comment (`@<sha> # vX.Y.Z`);
-  Dependabot moves both, Hugs included. The `ref:` of the checkout of
-  brew-action in cd.docs.yml moves by hand with each release of brew-action
-  (see [.github/workflows/README.md](.github/workflows/README.md)).
+  Dependabot covers both Hugs and brew-action in the local reader.

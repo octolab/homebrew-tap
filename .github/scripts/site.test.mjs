@@ -118,7 +118,7 @@ test('the report of SHA pinning compares GitHub with settings.json', () => {
 
 test('the workflows of the hub pin every uses: by a commit SHA with its version', () => {
   const dir = join(import.meta.dirname, '../workflows')
-  const files = [...readdirSync(dir).filter((f) => f.endsWith('.yml')).map((f) => join(dir, f)), join(import.meta.dirname, '../actions/notify/action.yml')]
+  const files = [...readdirSync(dir).filter((f) => f.endsWith('.yml')).map((f) => join(dir, f)), ...['notify', 'reader'].map((name) => join(import.meta.dirname, '../actions', name, 'action.yml'))]
   const bad = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => /^\s*(- )?uses:/.test(l) && !/uses: \.\//.test(l) && !/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l)).map((l) => `${f}: ${l.trim()}`))
   assert.deepEqual(bad, [])
   assert.equal(JSON.parse(readFileSync(join(import.meta.dirname, '../settings.json'), 'utf8')).actions.sha_pinning_required, true)

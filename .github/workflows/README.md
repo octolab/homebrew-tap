@@ -15,9 +15,7 @@ a comment, `@<sha> # vX.Y.Z`, and `.github/settings.json` declares
 `actions.sha_pinning_required: true`; a test of `.github/scripts/site.test.mjs`
 fails on a `uses:` pinned otherwise. Dependabot checks the `github-actions`
 ecosystem weekly and moves the SHA with its comment, `octolab/hugs`
-included. brew-action is not run with `uses:` here: the build checks out its
-scripts at a `ref:` pinned the same way (`ref: <sha> # vX.Y.Z`), which moves
-by hand with each release of brew-action. Every workflow declares its permissions, and the
+and the reader of brew-action included. Every workflow declares its permissions, and the
 repository's default token is read-only.
 
 The tap does not install its packages: the publishing action proves the
