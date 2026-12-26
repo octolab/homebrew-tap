@@ -5,13 +5,13 @@
 class Indexit < Formula
   desc "CLI for indexing personal data."
   homepage "https://github.com/octopot/indexit"
-  version "0.5.2"
+  version "0.5.3"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/octopot/indexit/releases/download/v0.5.2/indexit_0.5.2_darwin-amd64.tar.gz"
-      sha256 "9ca148621f4a62ba672e4c106bbb54c17ab92580088d472aaf1b25ac15e82ed1"
+      url "https://github.com/octopot/indexit/releases/download/v0.5.3/indexit_0.5.3_darwin-amd64.tar.gz"
+      sha256 "2d44ac781f2d302693d572e10e355b85d3c3ccc17f25533b9e47e726d3492c50"
 
       define_method(:install) do
         bin.install "indexit"
@@ -20,8 +20,8 @@ class Indexit < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/octopot/indexit/releases/download/v0.5.2/indexit_0.5.2_darwin-arm64.tar.gz"
-      sha256 "4601680416fa97a2f163103680c7e311b20f4fd9d18a9efe3c7c6545b99be829"
+      url "https://github.com/octopot/indexit/releases/download/v0.5.3/indexit_0.5.3_darwin-arm64.tar.gz"
+      sha256 "28be9750f74cd636d83809f2b087760ea912147478c17c79729b1dea1e6ffd36"
 
       define_method(:install) do
         bin.install "indexit"
@@ -33,8 +33,8 @@ class Indexit < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octopot/indexit/releases/download/v0.5.2/indexit_0.5.2_linux-amd64.tar.gz"
-      sha256 "8df3b4caeca5d8f18a79dcd14d66ae2880b888ec5924f40c531d2c55bf5f5022"
+      url "https://github.com/octopot/indexit/releases/download/v0.5.3/indexit_0.5.3_linux-amd64.tar.gz"
+      sha256 "2e8b7798ab7fce1fffd62866dc3dba337de9374402f8a9954db5df2fb7e796b1"
       define_method(:install) do
         bin.install "indexit"
         generate_completions_from_executable(bin/"indexit", "completion")
@@ -42,8 +42,8 @@ class Indexit < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octopot/indexit/releases/download/v0.5.2/indexit_0.5.2_linux-arm64.tar.gz"
-      sha256 "0e7a73621c971d115511a33ef62b14744dcc6bd6e73a2287c537dedaab32c0db"
+      url "https://github.com/octopot/indexit/releases/download/v0.5.3/indexit_0.5.3_linux-arm64.tar.gz"
+      sha256 "4b85131a5104ff280eaa94cb4c3286b5439f12e05d25a6eaafbd623309d7b531"
       define_method(:install) do
         bin.install "indexit"
         generate_completions_from_executable(bin/"indexit", "completion")

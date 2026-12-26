@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1230552290,
+  "tag": "v0.5.3",
+  "sha": "1796340bd1ab3c930eee87d8c66ded33b4c338f9",
+  "published_at": "2026-12-26T12:05:57Z",
+  "listed_at": "2026-12-26T12:07:00Z",
+  "slogan": "Bring your data home",
+  "links": {
+    "release": "https://github.com/octopot/indexit/releases/tag/v0.5.3"
+  },
+  "notes": {
+    "url": "https://indexit.octolab.org/changelog/v0.5.3/",
+    "slogan": "Bring your data home"
+  },
+  "written_by": "octomation/brew-action@v0.4.0",
+  "package": "formula"
+}
