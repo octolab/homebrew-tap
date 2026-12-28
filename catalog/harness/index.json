@@ -1,8 +1,7 @@
 {
   "schema": 1,
   "type": "brew",
-  "profile": "derived",
-  "written_by": "octomation/brew-action@v0.2.0",
+  "profile": "published",
   "repository_id": 1475521890,
   "repository": "lifeosm/harness",
   "tag": "v0.2.3",
@@ -12,6 +11,7 @@
   "links": {
     "release": "https://github.com/lifeosm/harness/releases/tag/v0.2.3"
   },
+  "written_by": "octomation/brew-action@v0.5.0",
   "project": {
     "name": "harness",
     "title": "harness",
@@ -26,10 +26,30 @@
     "archived": false,
     "fork": false,
     "upstream": null,
-    "license": "MIT"
+    "license": "MIT",
+    "series": "intelligence-augmentation"
   },
-  "thumb": "thumb.png",
-  "icon": "icon.svg",
+  "neighbors": [
+    {
+      "type": "install",
+      "showcase": "octolab/install",
+      "name": "harness",
+      "tag": "v0.2.3",
+      "since": null,
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64"
+      ]
+    },
+    {
+      "type": "changelog",
+      "showcase": "octolab/changelog",
+      "name": "harness",
+      "tag": "v0.2.3",
+      "notes": "https://harness.octolab.org/changelog/v0.2.3/",
+      "slogan": "The verdict in the resume list"
+    }
+  ],
   "package": "formula",
   "service": null,
   "platforms": [
@@ -42,5 +62,6 @@
   "apps": [],
   "version_command": "harness --version",
   "macos": null,
-  "neighbors": []
+  "icon": "icon.svg",
+  "thumb": "thumb.png"
 }

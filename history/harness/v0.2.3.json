@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "type": "brew",
+  "profile": "published",
   "repository_id": 1475521890,
   "tag": "v0.2.3",
   "sha": "6511eba0b3ec8de4040a4555044bed9979d2dffb",
@@ -10,8 +11,10 @@
   "links": {
     "release": "https://github.com/lifeosm/harness/releases/tag/v0.2.3"
   },
-  "notes": null,
-  "profile": "derived",
-  "written_by": "octomation/brew-action@v0.2.0",
+  "notes": {
+    "url": "https://harness.octolab.org/changelog/v0.2.3/",
+    "slogan": "The verdict in the resume list"
+  },
+  "written_by": "octomation/brew-action@v0.5.0",
   "package": "formula"
 }
