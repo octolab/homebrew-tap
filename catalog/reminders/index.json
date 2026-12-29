@@ -66,6 +66,14 @@
         "cli",
         "sync"
       ]
+    },
+    {
+      "type": "changelog",
+      "showcase": "octolab/changelog",
+      "name": "reminders",
+      "tag": "v0.1.1",
+      "notes": "https://reminders.octolab.org/changelog/v0.1.1/",
+      "slogan": "A shorter name for the CLI skill"
     }
   ],
   "package": "formula",
