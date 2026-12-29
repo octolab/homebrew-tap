@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1477481831,
+  "tag": "v0.1.1",
+  "sha": "66a7d6d49d04624b19b26a7767732ecd2de85f8a",
+  "published_at": "2026-12-29T09:54:33Z",
+  "listed_at": "2026-12-29T09:55:27Z",
+  "slogan": "A shorter name for the CLI skill",
+  "links": {
+    "release": "https://github.com/tact-app/reminders/releases/tag/v0.1.1"
+  },
+  "notes": null,
+  "written_by": "octomation/brew-action@v0.5.0",
+  "package": "formula"
+}

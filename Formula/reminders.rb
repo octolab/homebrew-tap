@@ -5,13 +5,13 @@
 class Reminders < Formula
   desc "Reminders with working windows in your Markdown vault, for you and your agents"
   homepage "https://reminders.octolab.org/"
-  version "0.1.0"
+  version "0.1.1"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/tact-app/reminders/releases/download/v0.1.0/reminders_0.1.0_darwin-amd64.tar.gz"
-      sha256 "992623a894a44387944c3f6462b66fc117aee13dd90626ec7243cd2a95e461ec"
+      url "https://github.com/tact-app/reminders/releases/download/v0.1.1/reminders_0.1.1_darwin-amd64.tar.gz"
+      sha256 "0faf521810f50d9ffc993d3775e9aa6134cc938b10a8d6490eac45ef59daf14f"
 
       define_method(:install) do
         bin.install "reminders"
@@ -21,8 +21,8 @@ class Reminders < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/tact-app/reminders/releases/download/v0.1.0/reminders_0.1.0_darwin-arm64.tar.gz"
-      sha256 "50d8a5ca5ff5469bfd13ca7e3d32f5c404f7eb12185171ae2f0a9d33f28105fb"
+      url "https://github.com/tact-app/reminders/releases/download/v0.1.1/reminders_0.1.1_darwin-arm64.tar.gz"
+      sha256 "d2e40a4ffcf24b37b8c048fc8ef1c6694946a695f6c868f04021d8714ccb25cf"
 
       define_method(:install) do
         bin.install "reminders"
@@ -35,8 +35,8 @@ class Reminders < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/tact-app/reminders/releases/download/v0.1.0/reminders_0.1.0_linux-amd64.tar.gz"
-      sha256 "3464688e27f294b58f3e17fc7950aafdc60941786d419fa61765e32138971934"
+      url "https://github.com/tact-app/reminders/releases/download/v0.1.1/reminders_0.1.1_linux-amd64.tar.gz"
+      sha256 "f2a9826ffd7519928048779aa839ffc1448f2ebf5c38b0542a40714729fba1f9"
       define_method(:install) do
         bin.install "reminders"
         bin.install "remindersctl"
@@ -45,8 +45,8 @@ class Reminders < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/tact-app/reminders/releases/download/v0.1.0/reminders_0.1.0_linux-arm64.tar.gz"
-      sha256 "a3a5c160d81f3efa6e4ffed0f24801160e017b109b474e2d04be52c33b903067"
+      url "https://github.com/tact-app/reminders/releases/download/v0.1.1/reminders_0.1.1_linux-arm64.tar.gz"
+      sha256 "871f755ffad530207e96c8013feb2d591270a2c57a8b8f267dfd00498fe6b293"
       define_method(:install) do
         bin.install "reminders"
         bin.install "remindersctl"
