@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1475521890,
+  "tag": "v0.3.0",
+  "sha": "26bb133b19d8e38691b016a17d43618a9f846c62",
+  "published_at": "2026-12-31T16:04:17Z",
+  "listed_at": "2026-12-31T16:05:04Z",
+  "slogan": "Time to declaude",
+  "links": {
+    "release": "https://github.com/lifeosm/harness/releases/tag/v0.3.0"
+  },
+  "notes": {
+    "url": "https://harness.octolab.org/changelog/v0.3.0/",
+    "slogan": "Time to declaude"
+  },
+  "written_by": "octomation/brew-action@v0.5.0",
+  "package": "formula"
+}
