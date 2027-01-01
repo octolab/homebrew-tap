@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1475521890,
+  "tag": "v0.3.1",
+  "sha": "c7ebf0f616c095e6ad1950477a3b1400f493e9f4",
+  "published_at": "2027-01-01T16:28:18Z",
+  "listed_at": "2027-01-01T16:28:56Z",
+  "slogan": "Clearer agy launches",
+  "links": {
+    "release": "https://github.com/lifeosm/harness/releases/tag/v0.3.1"
+  },
+  "notes": {
+    "url": "https://harness.octolab.org/changelog/v0.3.1/",
+    "slogan": "Clearer agy launches"
+  },
+  "written_by": "octomation/brew-action@v0.5.0",
+  "package": "formula"
+}
