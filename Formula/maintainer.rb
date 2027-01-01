@@ -5,13 +5,13 @@
 class Maintainer < Formula
   desc "Maintainer is an indispensable assistant to Open Source contribution."
   homepage "https://github.com/octomation/maintainer"
-  version "0.6.6"
+  version "0.6.7"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/octomation/maintainer/releases/download/v0.6.6/maintainer_0.6.6_darwin-amd64.tar.gz"
-      sha256 "e43433b3944361699eb933695b88ffd1c86be17076eee6f29409ad689742f836"
+      url "https://github.com/octomation/maintainer/releases/download/v0.6.7/maintainer_0.6.7_darwin-amd64.tar.gz"
+      sha256 "2bae8318204c9a080e90d365f65915da0294e6151be3b6a19823c1be5be4f712"
 
       define_method(:install) do
         bin.install "maintainer"
@@ -20,8 +20,8 @@ class Maintainer < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/octomation/maintainer/releases/download/v0.6.6/maintainer_0.6.6_darwin-arm64.tar.gz"
-      sha256 "bf36559fac335a0d82e18580a7f013ef4bae0f4fb4d07cc29c6189d3a305f605"
+      url "https://github.com/octomation/maintainer/releases/download/v0.6.7/maintainer_0.6.7_darwin-arm64.tar.gz"
+      sha256 "ad24f0983061942a5d22ef79dc4837861e90c96c2758689d3c3a25dc5bdabb1a"
 
       define_method(:install) do
         bin.install "maintainer"
@@ -33,8 +33,8 @@ class Maintainer < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/maintainer/releases/download/v0.6.6/maintainer_0.6.6_linux-amd64.tar.gz"
-      sha256 "5d3116000b273cf51c39de21c1aab21cb5022955aedd93e7580289287642e8c4"
+      url "https://github.com/octomation/maintainer/releases/download/v0.6.7/maintainer_0.6.7_linux-amd64.tar.gz"
+      sha256 "9aa99a589084418d307019147ee2aa16ffe0ddfc0f9d008dc3ebbdeaacf52497"
       define_method(:install) do
         bin.install "maintainer"
         generate_completions_from_executable(bin/"maintainer", "completion")
@@ -42,8 +42,8 @@ class Maintainer < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/octomation/maintainer/releases/download/v0.6.6/maintainer_0.6.6_linux-arm64.tar.gz"
-      sha256 "3e143d3533a20d6570c96fc3e4c3004b8adc8ceeebaaaccac8142a23955e9db1"
+      url "https://github.com/octomation/maintainer/releases/download/v0.6.7/maintainer_0.6.7_linux-arm64.tar.gz"
+      sha256 "15ec351f0f8d59e7f833b9dd4dc3c4c0078417c08f69e02c9a99885d349b34be"
       define_method(:install) do
         bin.install "maintainer"
         generate_completions_from_executable(bin/"maintainer", "completion")
