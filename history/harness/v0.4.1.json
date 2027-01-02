@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1475521890,
+  "tag": "v0.4.1",
+  "sha": "8a5786d824e3f181d1383a04ae20edbe9fe81cc4",
+  "published_at": "2027-01-02T11:28:07Z",
+  "listed_at": "2027-01-02T11:28:55Z",
+  "slogan": "Find hidden sessions",
+  "links": {
+    "release": "https://github.com/lifeosm/harness/releases/tag/v0.4.1"
+  },
+  "notes": {
+    "url": "https://harness.octolab.org/changelog/v0.4.1/",
+    "slogan": "Find hidden sessions"
+  },
+  "written_by": "octomation/brew-action@v0.5.0",
+  "package": "formula"
+}
