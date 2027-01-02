@@ -4,12 +4,12 @@
   "profile": "published",
   "repository_id": 1475521890,
   "repository": "lifeosm/harness",
-  "tag": "v0.4.1",
-  "sha": "8a5786d824e3f181d1383a04ae20edbe9fe81cc4",
-  "published_at": "2027-01-02T11:28:07Z",
-  "slogan": "Find hidden sessions",
+  "tag": "v0.5.0",
+  "sha": "254971ec7a52f266529f78b16ce6e9e03ec0b0e7",
+  "published_at": "2027-01-02T17:50:07Z",
+  "slogan": "Review sessions in place",
   "links": {
-    "release": "https://github.com/lifeosm/harness/releases/tag/v0.4.1"
+    "release": "https://github.com/lifeosm/harness/releases/tag/v0.5.0"
   },
   "written_by": "octomation/brew-action@v0.5.0",
   "project": {
@@ -34,7 +34,7 @@
       "type": "install",
       "showcase": "octolab/install",
       "name": "harness",
-      "tag": "v0.4.1",
+      "tag": "v0.5.0",
       "since": null,
       "platforms": [
         "darwin/amd64",
@@ -45,9 +45,9 @@
       "type": "changelog",
       "showcase": "octolab/changelog",
       "name": "harness",
-      "tag": "v0.4.1",
-      "notes": "https://harness.octolab.org/changelog/v0.4.1/",
-      "slogan": "Find hidden sessions"
+      "tag": "v0.5.0",
+      "notes": "https://harness.octolab.org/changelog/v0.5.0/",
+      "slogan": "Review sessions in place"
     }
   ],
   "package": "formula",

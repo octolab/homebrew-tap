@@ -5,13 +5,13 @@
 class Harness < Formula
   desc "Mark Antigravity CLI and Codex sessions and keep them as notes."
   homepage "https://harness.octolab.org/"
-  version "0.4.1"
+  version "0.5.0"
   license "MIT"
   depends_on :macos
 
   if Hardware::CPU.intel?
-    url "https://github.com/lifeosm/harness/releases/download/v0.4.1/harness_0.4.1_darwin-amd64.tar.gz"
-    sha256 "18f95510f0bc864d506e7a1f57e2d43c5f2400333d84f07c5cfdf41844a11b2f"
+    url "https://github.com/lifeosm/harness/releases/download/v0.5.0/harness_0.5.0_darwin-amd64.tar.gz"
+    sha256 "f0093d694a13f09c2c10c5da20d0eac5d316eb3ead890f7bb10f6dbc4fa984f3"
 
     define_method(:install) do
       bin.install "harness"
@@ -19,8 +19,8 @@ class Harness < Formula
     end
   end
   if Hardware::CPU.arm?
-    url "https://github.com/lifeosm/harness/releases/download/v0.4.1/harness_0.4.1_darwin-arm64.tar.gz"
-    sha256 "a1ac23f47de76ac9218fdb8fae5a208e9190af39956fbb8b612e53cc4f79f060"
+    url "https://github.com/lifeosm/harness/releases/download/v0.5.0/harness_0.5.0_darwin-arm64.tar.gz"
+    sha256 "7f41625829c91e0fd4d60da763ebc80e2600dc15c498dab4a1faaee45c210284"
 
     define_method(:install) do
       bin.install "harness"
