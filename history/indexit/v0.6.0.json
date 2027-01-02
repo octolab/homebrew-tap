@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "type": "brew",
+  "profile": "published",
+  "repository_id": 1230552290,
+  "tag": "v0.6.0",
+  "sha": "6d655a92d50bbfa1c44e6939c3f9a4848faaaae5",
+  "published_at": "2027-01-02T16:12:06Z",
+  "listed_at": "2027-01-02T16:13:07Z",
+  "slogan": "Take the notes, leave the video",
+  "links": {
+    "release": "https://github.com/lifeosm/indexit/releases/tag/v0.6.0"
+  },
+  "notes": {
+    "url": "https://indexit.octolab.org/changelog/v0.6.0/",
+    "slogan": "Take the notes, leave the video"
+  },
+  "written_by": "octomation/brew-action@v0.5.0",
+  "package": "formula"
+}
